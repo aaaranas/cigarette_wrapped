@@ -1,6 +1,6 @@
 # Cigarette Wrapped
 
-A year-in-review story for smokers, in the style of the year-end "Wrapped" recaps music apps do: bold full-screen slides, numbers that count up, a "top 5", a personality type, and a card you can share at the end. It's honest about cost and health, and it ends on what quitting would give back.
+A year-in-review story for smokers, in the style of the year-end "Wrapped" recaps music apps do: bold full-screen slides, numbers that count up, a ranked list, a smoker type, and a receipt you can share at the end. It's honest about cost and health, and it ends on what quitting would give back.
 
 It's a static site with no build step and no dependencies, and it installs as a PWA. To run it locally, serve the folder with `python3 -m http.server` and open http://localhost:8000. Opening `index.html` directly from disk won't work, because asset paths are absolute and service workers need HTTP. Nothing leaves your device: answers are kept only in `localStorage`.
 
