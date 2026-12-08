@@ -4,7 +4,7 @@
    field in the app also accepts anything typed in. */
 window.PH_BRANDS = [
   { maker: "PMFTC (Philip Morris–Fortune Tobacco)", brands: [
-    { name: "Marlboro", variants: ["Red", "Gold", "Ice Blast", "Black Menthol", "Double Burst"] },
+    { name: "Marlboro", variants: ["Red", "Gold", "Ice Blast", "Black Menthol", "Double Burst", "Purple Fusion", "Summer Splash", "Tropical Splash"] },
     { name: "Fortune", variants: ["International Red", "Menthol"] },
     { name: "Hope", variants: ["Luxury Menthol 100s"] },
     { name: "Champion", variants: ["Red", "Menthol"] },
@@ -15,7 +15,7 @@ window.PH_BRANDS = [
     { name: "Bowling Gold", variants: ["Filter"] },
   ] },
   { maker: "JTI (Japan Tobacco International, incl. former Mighty Corp.)", brands: [
-    { name: "Winston", variants: ["Red", "Blue", "Menthol"] },
+    { name: "Winston", variants: ["Red", "Blue", "Menthol", "Purple Frost"] },
     { name: "Mevius", variants: ["Original", "Menthol"] },
     { name: "Camel", variants: ["Yellow", "Blue"] },
     { name: "Mighty", variants: ["Red", "Menthol"] },
