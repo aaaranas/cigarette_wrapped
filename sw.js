@@ -1,6 +1,6 @@
 /* Offline support: precache the app shell, serve it cache-first, refresh in the background.
    Bump VERSION whenever you deploy changes to these files. */
-const VERSION = "cw-v2";
+const VERSION = "cw-v3";
 const SHELL = [
   "/", "/index.html", "/style.css", "/app.js", "/brands.js", "/manifest.webmanifest",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png",

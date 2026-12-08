@@ -4,21 +4,30 @@ A year-in-review story for smokers, in the style of the year-end "Wrapped" recap
 
 It's a static site with no build step and no dependencies, and it installs as a PWA. To run it locally, serve the folder with `python3 -m http.server` and open http://localhost:8000. Opening `index.html` directly from disk won't work, because asset paths are absolute and service workers need HTTP. Nothing leaves your device: answers are kept only in `localStorage`.
 
-## The story (13 slides)
+## Your answers
+
+- **Now:** cigarettes a day, price per pack, currency, usual brand, and when you smoke most (up to 3, in order)
+- **When you started:** month and year
+- **Smoking history (optional):** a stretch for each time your brand, amount or price was different. Each one has from and to dates, a brand, cigarettes a day, and the price back then (leave it blank to use today's).
+
+Totals are added up month by month from the month you started to today. A month covered by a stretch uses that stretch. If two stretches overlap, the later one in the list wins. Any month you didn't cover uses your answers for now. The current year is worked out the same way, so a brand switch partway through the year is counted correctly.
+
+## The story (14 slides)
 
 1. Cover
 2. Cigarettes so far this year, with a grid where one square is one pack
 3. Hours spent smoking, on a grid where one square is one day of the year
-4. Top brand, with packs, cigarettes and cost per day
+4. Top brand this year (the one you smoked most), with its share of your year
 5. When you smoke: your top 3 in your own order, plus a chart of your busiest hours
 6. Your type, based on your #1 moment: one observation and one practical tip
 7. Money spent per day, week, month and full year
 8. Tar
 9. Life lost, on the day grid
-10. All-time totals
-11. Quit attempts
-12. Next year smoke-free: money kept and the WHO recovery timeline
-13. Receipt-style summary with **Share to Instagram**, **Save image** (1080×1920 PNG, Story size), **Replay** and **Edit answers**
+10. All-time totals since you started, from your history
+11. Brands, all time: every brand you've smoked, ranked, with years and share
+12. Quit attempts
+13. Next year smoke-free: money kept and the WHO recovery timeline
+14. Receipt-style summary with **Share to Instagram**, **Save image** (1080×1920 PNG, Story size), **Replay** and **Edit answers**
 
 Controls: tap right or left to move forward or back, hold to pause, use ← → / Space / Esc, or the pause button.
 

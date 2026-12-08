@@ -40,6 +40,7 @@
   };
   const MOMENT_KEYS = Object.keys(MOMENTS);
   const DAY_BLOCKS = ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   // ---------- helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
@@ -55,25 +56,67 @@
   const TODAY = now.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
   // ---------- stats ----------
+  // Walks every month from when you started to today. Months covered by a stretch in
+  // your history use that stretch's brand, amount and price; the rest use "now".
+  const mkey = (y, m) => y * 12 + m;
+  const keyLabel = (k) => `${MONTHS[k % 12]} ${Math.floor(k / 12)}`;
+  const brandKey = (b) => (b || "").trim().toLowerCase();
+
   function compute(inp) {
-    const days = DAY_OF_YEAR;
-    const total = inp.perDay * days;
-    const packs = total / CIGS_PER_PACK;
-    const spent = packs * inp.price;
-    const minutesSmoking = total * MIN_PER_CIG_SMOKING;
-    const hours = minutesSmoking / 60;
-    const lifeDays = (total * MIN_LIFE_LOST_PER_CIG) / 1440;
-    const tarG = (total * TAR_MG_PER_CIG) / 1000;
+    const nowKey = mkey(YEAR, now.getMonth());
+    const startKey = Math.min(nowKey, mkey(inp.startYear, inp.startMonth));
+    const nowBrand = inp.brand || "Unnamed brand";
+    const all = { cigs: 0, spent: 0, days: 0 }, yr = { cigs: 0, spent: 0, days: 0 };
+    const brandsAll = new Map(), brandsYr = new Map();
+    let usedHistory = false, filledFromNow = false, yrFromHistory = false;
+
+    const tally = (map, name, cigs, k) => {
+      const id = brandKey(name);
+      const b = map.get(id) || { name, cigs: 0, from: k, to: k };
+      b.cigs += cigs; b.from = Math.min(b.from, k); b.to = Math.max(b.to, k);
+      map.set(id, b);
+    };
+
+    for (let k = startKey; k <= nowKey; k++) {
+      const y = Math.floor(k / 12), m = k % 12;
+      const days = k === nowKey ? now.getDate() : new Date(y, m + 1, 0).getDate();
+      // last matching stretch wins, so later entries can override earlier ones
+      let st = null;
+      for (const h of inp.history) if (k >= h.fromKey && k <= h.toKey) st = h;
+      if (st) { usedHistory = true; if (y === YEAR) yrFromHistory = true; } else filledFromNow = true;
+      const perDay = st ? st.perDay : inp.perDay;
+      const price = st && st.price > 0 ? st.price : inp.price;
+      const brand = st ? st.brand || "Unnamed brand" : nowBrand;
+      const cigs = perDay * days, spent = (cigs / CIGS_PER_PACK) * price;
+      all.cigs += cigs; all.spent += spent; all.days += days;
+      tally(brandsAll, brand, cigs, k);
+      if (y === YEAR) { yr.cigs += cigs; yr.spent += spent; yr.days += days; tally(brandsYr, brand, cigs, k); }
+    }
+
+    const rank = (map) => [...map.values()].sort((a, b) => b.cigs - a.cigs);
+    const total = yr.cigs, days = Math.max(1, yr.days);
+    const hours = (total * MIN_PER_CIG_SMOKING) / 60;
     const perDayCost = (inp.perDay / CIGS_PER_PACK) * inp.price;
-    const lifetimeCigs = inp.perDay * 365 * inp.years;
+    const topYr = rank(brandsYr)[0] || { name: nowBrand, cigs: 0 };
     return {
-      days, total, packs, spent, hours, lifeDays, tarG, perDayCost,
+      days, total, packs: total / CIGS_PER_PACK, spent: yr.spent, hours,
+      lifeDays: (total * MIN_LIFE_LOST_PER_CIG) / 1440,
+      tarG: (total * TAR_MG_PER_CIG) / 1000,
+      perDayCost, avgPerDay: total / days,
       wakingShare: hours / (days * WAKING_HOURS),
       yearlyCost: perDayCost * 365,
-      lifetimeCigs,
-      lifetimePacks: lifetimeCigs / CIGS_PER_PACK,
-      lifetimeSpent: (lifetimeCigs / CIGS_PER_PACK) * inp.price,
-      lifetimeLifeDays: (lifetimeCigs * MIN_LIFE_LOST_PER_CIG) / 1440,
+      topBrand: topYr, topBrandShare: total ? topYr.cigs / total : 1,
+      startKey, sinceLabel: keyLabel(startKey),
+      // where this year's count begins: 1 January, or your start month if you started this year
+      yrFrom: startKey >= mkey(YEAR, 0) ? `1 ${MONTHS[startKey % 12]}` : "1 Jan",
+      yrFromLong: startKey >= mkey(YEAR, 0) ? `${MONTHS[startKey % 12]} ${YEAR}` : "1 January",
+      yearsSmoking: all.days / 365.25,
+      lifetimeCigs: all.cigs,
+      lifetimePacks: all.cigs / CIGS_PER_PACK,
+      lifetimeSpent: all.spent,
+      lifetimeLifeDays: (all.cigs * MIN_LIFE_LOST_PER_CIG) / 1440,
+      brandsAll: rank(brandsAll),
+      usedHistory, filledFromNow, yrFromHistory,
     };
   }
 
@@ -88,7 +131,7 @@
   // ---------- markup helpers ----------
   const count = (n, d = 0, pre = "", suf = "") =>
     `<span data-count="${n}" data-dec="${d}" data-pre="${esc(pre)}" data-suf="${esc(suf)}">${esc(pre)}${fmt(n, d)}${esc(suf)}</span>`;
-  const eyebrow = (label, i, n) => `<div class="eyebrow mono r"><span>${label}</span><span>${pad2(i)} / ${pad2(n)}</span></div>`;
+  const eyebrow = (label) => `<div class="eyebrow mono r"><span>${label}</span><span>{{NUM}}</span></div>`;
 
   // a grid of squares, `on` of them filled
   function cells(total, on, cols, { gap = 2, anim = true } = {}) {
@@ -100,10 +143,9 @@
 
   // ---------- slides ----------
   function buildSlides(inp, s) {
-    const N = 13;
     const name = inp.name ? esc(inp.name) : "";
-    const brand = inp.brand ? esc(inp.brand) : "No usual brand";
-    const ph = window.findPhBrand?.(inp.brand);
+    const brand = esc(s.topBrand.name);
+    const ph = window.findPhBrand?.(s.topBrand.name);
     const top = MOMENTS[inp.moments[0]];
     const cur = inp.currency;
     const out = [];
@@ -112,30 +154,30 @@
 
     // 01 cover
     add({ theme: "ember", dur: 5000, html: () => `
-      ${eyebrow("Your year", 1, N)}
+      ${eyebrow("Your year")}
       <div class="fig r" style="--d:.15">${YEAR}</div>
       <div class="head l r" style="--d:.3">Wrapped</div>
-      <p class="copy gap-l r" style="--d:.6">${name ? `${name}, this` : "This"} is your year in cigarettes, from 1 January to ${TODAY}.</p>
+      <p class="copy gap-l r" style="--d:.6">${name ? `${name}, this` : "This"} is your year in cigarettes, from ${s.yrFromLong} to ${TODAY}.</p>
       <p class="mono push r" style="--d:1">Tap right to continue. Hold to pause.</p>` });
 
     // 02 count + pack grid
     const unit = Math.max(1, Math.ceil(s.packs / 360));
     const packCells = Math.ceil(s.packs / unit);
     add({ theme: "ink", dur: 7000, html: () => `
-      ${eyebrow("Cigarettes", 2, N)}
+      ${eyebrow("Cigarettes")}
       <div class="fig ac r" style="--d:.15">${count(s.total)}</div>
-      <div class="sub gap-s r" style="--d:.3">cigarettes since 1 January.</div>
-      <p class="copy gap r" style="--d:.5">That's <b>${fmt(s.packs)} packs</b>, or one cigarette every <b>${fmt((WAKING_HOURS * 60) / inp.perDay)} minutes</b> you're awake.</p>
+      <div class="sub gap-s r" style="--d:.3">cigarettes since ${s.yrFromLong}.</div>
+      <p class="copy gap r" style="--d:.5">That's <b>${fmt(s.packs)} packs</b>, or one cigarette every <b>${fmt((WAKING_HOURS * 60) / s.avgPerDay)} minutes</b> you're awake.</p>
       <div class="gap-l r" style="--d:.5">
         ${cells(packCells, packCells, 24)}
         <div class="legend"><span>1 square = ${unit === 1 ? "1 pack" : unit + " packs"}</span><span>${fmt(s.packs)} packs</span></div>
       </div>
-      <p class="note">${inp.perDay} a day × ${s.days} days so far this year.</p>` });
+      <p class="note">${s.yrFromHistory ? "From your history and current habit" : `${inp.perDay} a day`}, ${s.days} days so far this year.</p>` });
 
     // 03 time + year grid
     const daysSmoking = s.hours / 24;
     add({ theme: "paper", dur: 7000, html: () => `
-      ${eyebrow("Time", 3, N)}
+      ${eyebrow("Time")}
       <div class="fig r" style="--d:.15">${count(Math.round(s.hours))}</div>
       <div class="sub gap-s r" style="--d:.3">hours spent smoking.</div>
       <p class="copy gap r" style="--d:.5">That's <b>${fmt(daysSmoking, 1)} days</b> back to back, or about <b>1 in every ${fmt(1 / s.wakingShare)}</b> of your waking hours.</p>
@@ -147,14 +189,14 @@
 
     // 04 brand
     add({ theme: "cobalt", dur: 6500, html: () => `
-      ${eyebrow("Top brand", 4, N)}
+      ${eyebrow("Top brand")}
       <div class="head l r" style="--d:.15">${brand}</div>
       ${ph ? `<p class="mono gap r" style="--d:.35">Made by ${esc(ph.maker)}</p>` : ""}
       <ul class="rows push r" style="--d:.6">
-        <li><span class="k">Packs bought</span><span class="v">${fmt(s.packs)}</span></li>
-        <li><span class="k">Cigarettes</span><span class="v">${fmt(s.total)}</span></li>
-        <li><span class="k">Per day</span><span class="v">${inp.perDay}</span></li>
-        <li><span class="k">Cost per day</span><span class="v">${money(s.perDayCost, cur)}</span></li>
+        <li><span class="k">Packs of it</span><span class="v">${fmt(s.topBrand.cigs / CIGS_PER_PACK)}</span></li>
+        <li><span class="k">Share of your year</span><span class="v">${fmt(s.topBrandShare * 100)}%</span></li>
+        <li><span class="k">Per day now</span><span class="v">${inp.perDay}</span></li>
+        <li><span class="k">Cost per day now</span><span class="v">${money(s.perDayCost, cur)}</span></li>
       </ul>` });
 
     // 05 moments + rhythm
@@ -165,7 +207,7 @@
       onEnter: (el) => el.querySelectorAll(".bars i").forEach((b) => (b.style.height = b.dataset.h + "%")),
       onLeave: (el) => el.querySelectorAll(".bars i").forEach((b) => (b.style.height = "0")),
       html: () => `
-      ${eyebrow("When", 5, N)}
+      ${eyebrow("When")}
       <ol class="ranked">${inp.moments.map((m, j) => `
         <li class="r" style="--d:${0.15 + j * 0.15}"><span class="n">${pad2(j + 1)}</span><span class="t">${MOMENTS[m].label}</span></li>`).join("")}
       </ol>
@@ -178,14 +220,14 @@
 
     // 06 persona
     add({ theme: "ink", dur: 8000, html: () => `
-      ${eyebrow("Your type", 6, N)}
+      ${eyebrow("Your type")}
       <p class="mono r" style="--d:.15">Based on: ${top.label}</p>
       <div class="head l ac gap r" style="--d:.3">${top.persona}</div>
       <p class="copy push r" style="--d:.6">${top.blurb}</p>` });
 
     // 07 money
     add({ theme: "ember", dur: 7500, html: () => `
-      ${eyebrow("Spent", 7, N)}
+      ${eyebrow("Spent")}
       <div class="fig m r" style="--d:.15">${count(Math.round(s.spent), 0, CURRENCIES[cur])}</div>
       <div class="sub gap-s r" style="--d:.3">on cigarettes so far this year.</div>
       <ul class="rows push r" style="--d:.6">
@@ -197,7 +239,7 @@
 
     // 08 tar
     add({ theme: "tobacco", dur: 6500, html: () => `
-      ${eyebrow("Tar", 8, N)}
+      ${eyebrow("Tar")}
       <div class="fig ac r" style="--d:.15">${count(Math.round(s.tarG), 0, "", "g")}</div>
       <div class="sub gap-s r" style="--d:.3">of tar drawn into your lungs.</div>
       <p class="copy gap r" style="--d:.5">About the weight of <b>${fmt(Math.max(1, s.tarG / 4))} sugar cubes</b>. Some is breathed back out; the rest settles in your airways.</p>
@@ -205,7 +247,7 @@
 
     // 09 life
     add({ theme: "ink", dur: 8000, html: () => `
-      ${eyebrow("Life", 9, N)}
+      ${eyebrow("Life")}
       <p class="copy r" style="--d:.15">Each cigarette shortens life by about ${MIN_LIFE_LOST_PER_CIG} minutes. This year, that adds up to</p>
       <div class="fig ac gap r" style="--d:.35">${count(s.lifeDays, 1)}</div>
       <div class="sub gap-s r" style="--d:.5">days.</div>
@@ -217,20 +259,42 @@
 
     // 10 lifetime
     add({ theme: "cobalt", dur: 7000, html: () => `
-      ${eyebrow(`All time, ${inp.years} year${inp.years > 1 ? "s" : ""}`, 10, N)}
-      <div class="head r" style="--d:.15">Zoom out.</div>
+      ${eyebrow(`All time, since ${s.sinceLabel}`)}
+      <div class="head r" style="--d:.15">${fmt(s.yearsSmoking, 1)} years.</div>
       <ul class="rows big push r" style="--d:.4">
         <li><span class="k">Cigarettes</span><span class="v">${fmt(s.lifetimeCigs)}</span></li>
         <li><span class="k">Packs</span><span class="v">${fmt(s.lifetimePacks)}</span></li>
         <li><span class="k">Spent</span><span class="v ac">${money(s.lifetimeSpent, cur)}</span></li>
         <li><span class="k">Life lost, est.</span><span class="v">${fmt(s.lifetimeLifeDays / 30.4, 1)} mo</span></li>
       </ul>
-      <p class="note">At your current rate and today's price.</p>` });
+      <p class="note">${s.usedHistory
+        ? (s.filledFromNow ? "From your history. Months you didn't describe use your current habit and price." : "From the history you entered.")
+        : "At your current habit and today's price. Add earlier stretches for a more accurate total."}</p>` });
+
+    // all-time brands
+    const ranked = s.brandsAll.slice(0, 5);
+    const topCigs = ranked[0] ? ranked[0].cigs : 1;
+    const nowK = mkey(YEAR, now.getMonth());
+    const span = (b) => { const a = Math.floor(b.from / 12), z = b.to === nowK ? "now" : Math.floor(b.to / 12); return a === z ? `${a}` : `${a}–${z}`; };
+    add({ theme: "ink", dur: 8000,
+      onEnter: (el) => el.querySelectorAll(".share i").forEach((b) => (b.style.width = b.dataset.w + "%")),
+      onLeave: (el) => el.querySelectorAll(".share i").forEach((b) => (b.style.width = "0")),
+      html: () => `
+      ${eyebrow("Brands, all time")}
+      <div class="head r" style="--d:.15">${s.brandsAll.length === 1 ? "One brand." : `${s.brandsAll.length} brands.`}</div>
+      <ol class="ranked brands gap-l">${ranked.map((b, j) => `
+        <li class="r" style="--d:${0.3 + j * 0.12}">
+          <span class="n">${pad2(j + 1)}</span><span class="t">${esc(b.name)}</span>
+          <span class="meta"><span>${span(b)}</span><span>${fmt(b.cigs)} cigs · ${fmt((b.cigs / s.lifetimeCigs) * 100)}%</span></span>
+          <span class="share"><i data-w="${(b.cigs / topCigs) * 100}" style="--i:${j}"></i></span>
+        </li>`).join("")}
+      </ol>
+      <p class="note">${s.brandsAll.length > 5 ? `Top 5 of ${s.brandsAll.length}. ` : ""}${s.usedHistory ? "Built from the stretches you entered." : "Add earlier stretches in your answers to see how your brands changed."}</p>` });
 
     // 11 quit attempts
     const q = inp.quits;
     add({ theme: "ash", dur: 6500, html: () => `
-      ${eyebrow("Quit attempts", 11, N)}
+      ${eyebrow("Quit attempts")}
       <div class="fig r" style="--d:.15;font-size:clamp(150px,52vw,260px)">${q}</div>
       <div class="head gap r" style="--d:.35">${q === 0 ? "Not yet." : q === 1 ? "One try." : `${q} tries.`}</div>
       <p class="copy push r" style="--d:.6">${q > 0
@@ -239,7 +303,7 @@
 
     // 12 next year
     add({ theme: "paper", dur: 9000, html: () => `
-      ${eyebrow(`${YEAR + 1}`, 12, N)}
+      ${eyebrow(`${YEAR + 1}`)}
       <p class="copy r" style="--d:.15">Stop on 1 January and you keep</p>
       <div class="fig s ac gap-s r" style="--d:.3">${money(s.yearlyCost, cur)}</div>
       <p class="copy gap r" style="--d:.45">Your body starts recovering within minutes.</p>
@@ -257,7 +321,7 @@
       <div class="receipt r" style="--d:.1">
         <div class="receipt-head">
           <div class="head">${YEAR}<br>Wrapped</div>
-          <div class="meta">${name ? name + "<br>" : ""}1 Jan–${esc(TODAY)}</div>
+          <div class="meta">${name ? name + "<br>" : ""}${s.yrFrom}–${esc(TODAY)}</div>
         </div>
         <ul>
           <li><span>Cigarettes</span><i class="dots"></i><b>${fmt(s.total)}</b></li>
@@ -266,6 +330,7 @@
           <li><span>Tar</span><i class="dots"></i><b>${fmt(s.tarG)} g</b></li>
           <li><span>Life lost, est.</span><i class="dots"></i><b>${fmt(s.lifeDays, 1)} days</b></li>
           <li><span>Brand</span><i class="dots"></i><b>${brand}</b></li>
+          <li><span>Smoking since</span><i class="dots"></i><b>${s.sinceLabel}</b></li>
           <li><span>Type</span><i class="dots"></i><b>${top.persona}</b></li>
         </ul>
         <div class="total"><span>Total spent</span><b>${money(s.spent, cur)}</b></div>
@@ -329,12 +394,12 @@
     disp(96, 800); x.fillText(`IN ${YEAR}`, M, 704);
 
     // receipt
-    const rx = M, ry = 790, rw = W - M * 2, rh = 900;
+    const rx = M, ry = 790, rw = W - M * 2, rh = 970;
     x.fillStyle = PAPER; x.fillRect(rx, ry, rw, rh);
     x.fillStyle = INK;
     const ix = rx + 44, iw = rw - 88;
     mono(26);
-    x.fillText((inp.name ? inp.name.toUpperCase() + " · " : "") + `1 JAN–${TODAY.toUpperCase()}`, ix, ry + 70);
+    x.fillText((inp.name ? inp.name.toUpperCase() + " · " : "") + `${s.yrFrom.toUpperCase()}–${TODAY.toUpperCase()}`, ix, ry + 70);
     x.fillRect(ix, ry + 96, iw, 3);
 
     const rows = [
@@ -342,7 +407,8 @@
       ["Hours smoking", fmt(s.hours)],
       ["Tar", fmt(s.tarG) + " g"],
       ["Life lost, est.", fmt(s.lifeDays, 1) + " days"],
-      ["Brand", inp.brand || "No usual brand"],
+      ["Brand", s.topBrand.name],
+      ["Smoking since", s.sinceLabel],
       ["Type", MOMENTS[inp.moments[0]].persona],
       ["Quit attempts", String(inp.quits)],
     ];
@@ -420,7 +486,7 @@
     const s = compute(inp);
     slides = buildSlides(inp, s);
     slidesEl.innerHTML = slides.map((sl) =>
-      `<article class="slide th-${sl.theme}${sl.final ? " final" : ""}" aria-hidden="true">${sl.html()}</article>`).join("");
+      `<article class="slide th-${sl.theme}${sl.final ? " final" : ""}" aria-hidden="true">${sl.html().replace("{{NUM}}", `${pad2(sl.n)} / ${pad2(slides.length)}`)}</article>`).join("");
     progressEl.innerHTML = slides.map(() => `<div class="seg"><i></i></div>`).join("");
     setup.hidden = true; story.hidden = false;
     document.body.style.overflow = "hidden";
@@ -500,13 +566,18 @@
   const form = $("#form");
   const chipsEl = $("#chips");
   const errEl = $("#formError");
+  const stretchesEl = $("#stretches");
   let picked = ["coffee"];
 
   $("#yearLabel").textContent = YEAR;
   $("#editionLabel").textContent = `Edition ${YEAR}`;
   $("#brandList").innerHTML = (window.PH_BRANDS || []).flatMap((g) => g.brands.flatMap((b) =>
     [b.name, ...b.variants.map((v) => `${b.name} ${v}`)].map((n) => `<option value="${esc(n)}"></option>`))).join("");
+  const monthOptions = (sel) => MONTHS.map((m, i) => `<option value="${i}" ${i === sel ? "selected" : ""}>${m}</option>`).join("");
+  form.elements.startMonth.innerHTML = monthOptions(0);
+  form.elements.startYear.max = YEAR;
 
+  // ----- chips
   function renderChips() {
     chipsEl.innerHTML = MOMENT_KEYS.map((k) => {
       const r = picked.indexOf(k);
@@ -522,33 +593,103 @@
     renderChips();
   });
 
+  // ----- smoking history (stretches)
+  function stretchHTML(h = {}, n = 1) {
+    const sym = form.elements.currency.value;
+    return `<div class="stretch">
+      <div class="stretch-top"><span class="mono">Stretch ${pad2(n)}</span><button type="button" class="stretch-remove">Remove</button></div>
+      <div class="stretch-grid">
+        <div><span class="sl">From</span><span class="month-year">
+          <select data-f="fromM" aria-label="From month">${monthOptions(h.fromM ?? 0)}</select>
+          <input data-f="fromY" type="number" inputmode="numeric" placeholder="Year" value="${h.fromY ?? ""}" aria-label="From year"></span></div>
+        <div><span class="sl">To</span><span class="month-year">
+          <select data-f="toM" aria-label="To month">${monthOptions(h.toM ?? 11)}</select>
+          <input data-f="toY" type="number" inputmode="numeric" placeholder="Year" value="${h.toY ?? ""}" aria-label="To year"></span></div>
+        <label class="wide"><span class="sl">Brand</span>
+          <input data-f="brand" type="text" maxlength="32" list="brandList" placeholder="e.g. Fortune Red" value="${esc(h.brand ?? "")}"></label>
+        <label><span class="sl">Per day</span>
+          <input data-f="perDay" type="number" inputmode="numeric" min="1" max="100" placeholder="10" value="${h.perDay ?? ""}"></label>
+        <label><span class="sl">Price per pack, ${sym}</span>
+          <input data-f="price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="same as now" value="${h.price ?? ""}"></label>
+      </div>
+    </div>`;
+  }
+  function renumber() { stretchesEl.querySelectorAll(".stretch-top .mono").forEach((el, i) => (el.textContent = `Stretch ${pad2(i + 1)}`)); }
+  function addStretch(h) {
+    stretchesEl.insertAdjacentHTML("beforeend", stretchHTML(h, stretchesEl.children.length + 1));
+    renumber();
+  }
+  $("#addStretch").addEventListener("click", () => {
+    addStretch({ fromY: +form.elements.startYear.value || "" });
+    stretchesEl.lastElementChild.querySelector('[data-f="brand"]').focus();
+  });
+  stretchesEl.addEventListener("click", (e) => {
+    if (!e.target.closest(".stretch-remove")) return;
+    e.target.closest(".stretch").remove(); renumber();
+  });
+  form.elements.currency.addEventListener("change", () => {
+    const sym = form.elements.currency.value;
+    stretchesEl.querySelectorAll('[data-f="price"]').forEach((el) => (el.previousElementSibling.textContent = `Price per pack, ${sym}`));
+  });
+  function readStretches() {
+    return [...stretchesEl.children].map((el) => {
+      const v = (f) => el.querySelector(`[data-f="${f}"]`).value.trim();
+      return { fromM: +v("fromM"), fromY: Math.round(+v("fromY")), toM: +v("toM"), toY: Math.round(+v("toY")),
+        brand: v("brand"), perDay: Math.round(+v("perDay")), price: v("price") === "" ? null : +v("price") };
+    });
+  }
+
+  // ----- restore saved answers
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (saved) {
-      for (const [k, v] of Object.entries(saved)) if (form.elements[k] && k !== "moments") form.elements[k].value = v;
+      if (saved.startYear == null && saved.years) { saved.startYear = YEAR - saved.years; saved.startMonth = 0; }
+      for (const [k, v] of Object.entries(saved)) if (form.elements[k] && !["moments", "history"].includes(k)) form.elements[k].value = v;
       if (Array.isArray(saved.moments)) picked = saved.moments.filter((m) => MOMENTS[m]).slice(0, 3);
+      if (Array.isArray(saved.historyRaw)) saved.historyRaw.forEach(addStretch);
     }
   } catch (_) {}
   renderChips();
 
+  // ----- submit
+  function validate(f, raw) {
+    const perDay = Math.round(+f.perDay.value), price = +f.price.value;
+    const startY = Math.round(+f.startYear.value), startM = +f.startMonth.value;
+    const startK = mkey(startY, startM), nowK = mkey(YEAR, now.getMonth());
+    if (!(perDay >= 1 && perDay <= 100)) return "Cigarettes a day should be between 1 and 100.";
+    if (!(startY >= 1940 && startY <= YEAR)) return `Enter the year you started, between 1940 and ${YEAR}.`;
+    if (startK > nowK) return "Your start date is in the future.";
+    if (!(price > 0)) return "Enter the price of a pack.";
+    for (const [i, h] of raw.entries()) {
+      const n = `Stretch ${i + 1}`;
+      if (!h.fromY || !h.toY) return `${n}: enter both years.`;
+      if (mkey(h.fromY, h.fromM) > mkey(h.toY, h.toM)) return `${n}: "From" is after "To".`;
+      if (mkey(h.fromY, h.fromM) < startK) return `${n} starts before you started smoking. Move the start date or the stretch.`;
+      if (mkey(h.fromY, h.fromM) > nowK) return `${n} is in the future.`;
+      if (!(h.perDay >= 1 && h.perDay <= 100)) return `${n}: cigarettes a day should be between 1 and 100.`;
+      if (h.price !== null && !(h.price >= 0)) return `${n}: check the price.`;
+    }
+    if (!picked.length) return "Pick at least one time you smoke most.";
+    return "";
+  }
+
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = form.elements;
-    const perDay = Math.round(+f.perDay.value), years = Math.round(+f.years.value), price = +f.price.value;
-    const problem =
-      !(perDay >= 1 && perDay <= 100) ? "Cigarettes a day should be between 1 and 100." :
-      !(years >= 1 && years <= 80) ? "Years smoking should be between 1 and 80." :
-      !(price > 0) ? "Enter the price of a pack." :
-      !picked.length ? "Pick at least one time you smoke most." : "";
+    const raw = readStretches();
+    const problem = validate(f, raw);
     errEl.hidden = !problem; errEl.textContent = problem;
-    if (problem) return;
+    if (problem) { errEl.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const inp = {
-      name: f.name.value.trim(), perDay, years, price,
+      name: f.name.value.trim(),
+      perDay: Math.round(+f.perDay.value), price: +f.price.value,
+      startYear: Math.round(+f.startYear.value), startMonth: +f.startMonth.value,
       currency: CURRENCIES[f.currency.value] ? f.currency.value : "PHP",
       brand: f.brand.value.trim(), moments: picked.slice(),
       quits: Math.max(0, Math.round(+f.quits.value || 0)),
+      history: raw.map((h) => ({ ...h, fromKey: mkey(h.fromY, h.fromM), toKey: mkey(h.toY, h.toM) })),
     };
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(inp)); } catch (_) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...inp, history: undefined, historyRaw: raw })); } catch (_) {}
     start(inp);
   });
 })();

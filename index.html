@@ -31,7 +31,7 @@
 
   <section class="intro">
     <h1 class="title">Your <span id="yearLabel">2026</span><br>in cigarettes.</h1>
-    <p class="lede">Six questions, then a short story about your year: how much, how often, what it cost. Your answers stay on this device.</p>
+    <p class="lede">A few questions, then a short story about your year: how much, how often, what it cost. Your answers stay on this device.</p>
   </section>
 
   <form id="form" autocomplete="off" novalidate>
@@ -46,19 +46,22 @@
     <div class="q q-split">
       <span class="q-n mono">02</span>
       <label class="q-body">
-        <span class="q-label">Cigarettes a day</span>
+        <span class="q-label">Cigarettes a day <em>now</em></span>
         <span class="unit-input"><input name="perDay" type="number" inputmode="numeric" min="1" max="100" step="1" value="12" required><span class="unit mono">/ day</span></span>
       </label>
-      <label class="q-body">
-        <span class="q-label">Years smoking</span>
-        <span class="unit-input"><input name="years" type="number" inputmode="numeric" min="1" max="80" step="1" value="8" required><span class="unit mono">yrs</span></span>
-      </label>
+      <div class="q-body">
+        <span class="q-label" id="startLabel">Started smoking</span>
+        <span class="month-year" role="group" aria-labelledby="startLabel">
+          <select name="startMonth" aria-label="Month you started"></select>
+          <input name="startYear" type="number" inputmode="numeric" min="1940" step="1" value="2018" aria-label="Year you started">
+        </span>
+      </div>
     </div>
 
     <div class="q q-split">
       <span class="q-n mono">03</span>
       <label class="q-body">
-        <span class="q-label">Price per pack</span>
+        <span class="q-label">Price per pack <em>now</em></span>
         <input name="price" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" value="180" required>
       </label>
       <label class="q-body q-narrow">
@@ -79,14 +82,27 @@
     <div class="q">
       <span class="q-n mono">04</span>
       <label class="q-body">
-        <span class="q-label">Usual brand</span>
+        <span class="q-label">Usual brand <em>now</em></span>
         <input name="brand" type="text" maxlength="32" list="brandList" placeholder="e.g. Marlboro Red">
         <datalist id="brandList"></datalist>
       </label>
     </div>
 
-    <fieldset class="q">
+    <div class="q">
       <span class="q-n mono">05</span>
+      <div class="q-body">
+        <span class="q-label">Smoked something different before? <em>optional</em></span>
+        <p class="q-help">Add a stretch for each time your brand, amount or price was different. Any months you don't cover use your answers for now.</p>
+        <div id="stretches"></div>
+        <button type="button" class="add-stretch" id="addStretch">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2"/></svg>
+          Add a stretch
+        </button>
+      </div>
+    </div>
+
+    <fieldset class="q">
+      <span class="q-n mono">06</span>
       <div class="q-body">
         <legend class="q-label">When do you smoke most? <em>up to 3, in order</em></legend>
         <div class="chips" id="chips"></div>
@@ -94,7 +110,7 @@
     </fieldset>
 
     <div class="q">
-      <span class="q-n mono">06</span>
+      <span class="q-n mono">07</span>
       <label class="q-body">
         <span class="q-label">Times you tried to quit this year</span>
         <input name="quits" type="number" inputmode="numeric" min="0" max="99" step="1" value="1">
