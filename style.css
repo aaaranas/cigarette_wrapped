@@ -37,7 +37,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- setup ---------- */
 .setup {
-  min-height: 100vh; display: flex; justify-content: center; padding: 40px 20px 60px;
+  min-height: 100vh; display: flex; justify-content: center; padding: calc(40px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom));
   background:
     radial-gradient(60vmax 60vmax at 110% -10%, #ff5b1f55, transparent 60%),
     radial-gradient(50vmax 50vmax at -20% 110%, #7b2ff755, transparent 60%),
@@ -78,7 +78,7 @@ button, input, select { font: inherit; color: inherit; }
 @media (min-width: 700px) { .slides { height: min(94vh, 860px); width: calc(min(94vh, 860px) * 9 / 16); border-radius: 18px; } }
 
 .progress {
-  position: absolute; z-index: 20; top: 10px; display: flex; gap: 4px;
+  position: absolute; z-index: 20; top: calc(10px + env(safe-area-inset-top)); display: flex; gap: 4px;
   width: min(100vw, calc(100vh * 9 / 16)); padding: 0 10px;
 }
 @media (min-width: 700px) { .progress { width: calc(min(94vh, 860px) * 9 / 16); top: calc((100vh - min(94vh, 860px)) / 2 + 10px); } }
@@ -88,7 +88,7 @@ button, input, select { font: inherit; color: inherit; }
 
 .story-top {
   position: absolute; z-index: 20; display: flex; justify-content: space-between; align-items: center;
-  top: 22px; width: min(100vw, calc(100vh * 9 / 16)); padding: 0 14px; font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
+  top: calc(22px + env(safe-area-inset-top)); width: min(100vw, calc(100vh * 9 / 16)); padding: 0 14px; font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
 }
 @media (min-width: 700px) { .story-top { width: calc(min(94vh, 860px) * 9 / 16); top: calc((100vh - min(94vh, 860px)) / 2 + 22px); } }
 .mini-logo { display: flex; align-items: center; gap: 10px; color: var(--topfg, #fff); transition: color .3s; }
@@ -103,7 +103,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- slides ---------- */
 .slide {
-  position: absolute; inset: 0; padding: 86px 26px 40px; display: flex; flex-direction: column;
+  position: absolute; inset: 0; padding: calc(86px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom)); display: flex; flex-direction: column;
   background: var(--bg); color: var(--fg); overflow: hidden;
   opacity: 0; pointer-events: none; transition: opacity .35s ease;
 }
@@ -196,7 +196,7 @@ button, input, select { font: inherit; color: inherit; }
   position: relative; flex: 1; border-radius: 18px; padding: 22px 20px; background: var(--card); color: var(--cardfg);
   display: flex; flex-direction: column; overflow: hidden;
 }
-.card .cardart { position: relative; height: 150px; border-radius: 12px; margin-bottom: 18px; overflow: hidden; background: #0d0d0d; }
+.card .cardart { position: relative; height: 118px; border-radius: 12px; margin-bottom: 18px; overflow: hidden; background: #0d0d0d; }
 .card .cardart canvas { width: 100%; height: 100%; display: block; }
 .card .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 .card .lbl { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; opacity: .65; }
@@ -214,3 +214,21 @@ button, input, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
 }
+
+/* instagram share */
+.ig-btn {
+  position: relative; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 999px; cursor: pointer;
+  font-weight: 900; font-size: 16px; color: #fff;
+  background: linear-gradient(90deg, #f9a825, #ee2a7b 45%, #6228d7);
+}
+.ig-btn:active, .actions button:active { transform: scale(.97); }
+.actions { margin-top: 10px; }
+.actions button { padding: 12px; font-size: 14px; }
+.ig-sheet {
+  position: absolute; z-index: 40; left: 12px; right: 12px; bottom: 12px; padding: 20px; border-radius: 18px;
+  background: #f6f1e7; color: #0d0d0d; box-shadow: 0 -10px 40px #000a; animation: rise .35s ease forwards;
+}
+.ig-sheet > b { font-size: 20px; font-weight: 900; }
+.ig-sheet ol { margin: 12px 0 8px 20px; line-height: 1.7; }
+.ig-sheet button { width: 100%; margin-top: 12px; padding: 12px; border: 0; border-radius: 999px; background: #0d0d0d; color: #f6f1e7; font-weight: 900; cursor: pointer; }

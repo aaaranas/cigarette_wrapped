@@ -6,7 +6,17 @@
 <title>Cigarette Wrapped</title>
 <meta name="description" content="Your year in cigarettes, wrapped up in a story.">
 <meta name="theme-color" content="#0d0d0d">
-<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wrapped">
+<meta property="og:title" content="Cigarette Wrapped">
+<meta property="og:description" content="Your year in cigarettes, wrapped up in a story.">
+<meta property="og:image" content="/icons/icon-512.png">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
@@ -102,7 +112,12 @@
   <button class="tap tap-right" id="tapRight" aria-label="Next"></button>
 </section>
 
-<script src="brands.js"></script>
-<script src="app.js"></script>
+<script src="/brands.js"></script>
+<script src="/app.js"></script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
+</script>
 </body>
 </html>

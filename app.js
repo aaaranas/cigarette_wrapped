@@ -279,10 +279,21 @@
         </div>
         <div class="foot"><span>${name ? name + "'s " : ""}${YEAR} Wrapped</span><span>Cigarette Wrapped</span></div>
       </div>
+      <button class="ig-btn" id="igBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>Share to Instagram</button>
       <div class="actions">
-        <button class="primary" id="shareBtn">Share card</button>
+        <button class="ghost" id="shareBtn">Save image</button>
         <button class="ghost" id="replayBtn">Replay</button>
         <button class="ghost" id="editBtn">Edit</button>
+      </div>
+      <div class="ig-sheet" id="igSheet" hidden>
+        <b>Your card is saved 📸</b>
+        <ol>
+          <li>Open Instagram and tap <b>+</b></li>
+          <li>Choose <b>Story</b> (or Post)</li>
+          <li>Pick <b>cigarette-wrapped-${YEAR}.png</b> from your photos</li>
+        </ol>
+        <p class="small">On a computer? Send the image to your phone first, or open this site on your phone to share straight to Instagram.</p>
+        <button class="ghost" id="igClose">Got it</button>
       </div>
       <div class="help small">Ready for ${YEAR + 1}? Free, confidential help: <a href="https://smokefree.gov" target="_blank" rel="noopener">smokefree.gov</a>, or call 1-800-QUIT-NOW in the US. Elsewhere, look up your national quitline.</div>` });
 
@@ -385,16 +396,33 @@
     x.fillText(line, X, Y);
   }
 
-  async function share(inp, s) {
+  async function makeFile(inp, s) {
     const canvas = renderShareImage(inp, s);
     const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
-    const file = new File([blob], `cigarette-wrapped-${YEAR}.png`, { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: `My ${YEAR} Cigarette Wrapped` }); return; } catch (e) { if (e.name === "AbortError") return; }
-    }
+    return new File([blob], `cigarette-wrapped-${YEAR}.png`, { type: "image/png" });
+  }
+  function download(file) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const canShareFile = (file) => !!(navigator.canShare && navigator.canShare({ files: [file] }));
+
+  // Save image: plain download
+  async function save(inp, s) { download(await makeFile(inp, s)); }
+
+  // Share to Instagram: the web can't post to Instagram directly, so on phones we
+  // open the system share sheet with the image (Instagram Stories/Feed/Direct show up
+  // there). Anywhere else, save the image and show how to post it.
+  async function shareInstagram(inp, s) {
+    const file = await makeFile(inp, s);
+    if (canShareFile(file)) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    download(file);
+    $("#igSheet").hidden = false;
   }
 
   // ---------- count-up ----------
@@ -427,7 +455,9 @@
     progressEl.innerHTML = slides.map(() => `<div class="seg"><i></i></div>`).join("");
     setup.hidden = true; story.hidden = false;
     document.body.style.overflow = "hidden";
-    $("#shareBtn").onclick = (e) => { e.stopPropagation(); share(inp, s); };
+    $("#shareBtn").onclick = (e) => { e.stopPropagation(); save(inp, s); };
+    $("#igBtn").onclick = (e) => { e.stopPropagation(); shareInstagram(inp, s); };
+    $("#igClose").onclick = (e) => { e.stopPropagation(); $("#igSheet").hidden = true; };
     $("#replayBtn").onclick = (e) => { e.stopPropagation(); go(0); };
     $("#editBtn").onclick = (e) => { e.stopPropagation(); close(); };
     setPaused(false);
