@@ -34,3 +34,12 @@ Controls: tap right or left to move forward or back, hold to pause, use ← → 
 | "Top X%", top-5 shares 2–5, daily rhythm shape | — | Playful estimates derived from your answers, and labelled as such in the app |
 
 "This year" counts from January 1 to today.
+
+## Philippine brand catalog
+
+`brands.js` lists cigarette brands sold in the Philippines, grouped by maker. They show up as suggestions in the brand field. Picking one on a fresh form sets the currency to PHP, and the brand slide shows who makes it.
+
+- **PMFTC** (Philip Morris–Fortune Tobacco): Marlboro, Fortune, Hope, Champion, Philip Morris, Chesterfield, More, Jackpot, Bowling Gold
+- **JTI** (including the former Mighty Corp.): Winston, Mevius, Camel, Mighty, Marvels
+
+Brands and makers come from [Wikipedia: PMFTC](https://en.wikipedia.org/wiki/PMFTC), [Tobacco Tactics: Philippines](https://www.tobaccotactics.org/article/philippines-country-profile/) and [Tobacco Asia: JTI Philippines](https://www.tobaccoasia.com/features/jti-philippines-a-hub-for-asia-and-beyond/). The variant names are common ones, but no source lists them all, so the list isn't complete. Add to it in `brands.js`; any brand can also just be typed in.

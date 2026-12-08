@@ -153,6 +153,7 @@
       ${smoke(5)}
       <div class="kicker r" style="--d:.1">Your top brand of ${YEAR}</div>
       <div class="big accent pop" style="--d:.4;opacity:0">${brand}</div>
+      ${(() => { const f = window.findPhBrand?.(inp.brand); return f ? `<div class="small r mt" style="--d:.8">Made by ${esc(f.maker)}</div>` : ""; })()}
       <div class="body r mt-lg" style="--d:1">You went back to them <b>${fmt(s.total)} times</b>. That's loyalty most brands only dream about.</div>
       <div class="spacer"></div>
       <div class="r" style="--d:1.6">
@@ -491,6 +492,12 @@
 
   // ---------- form ----------
   const form = $("#form");
+  $("#brandList").innerHTML = (window.PH_BRANDS || []).flatMap((g) => g.brands.flatMap((b) =>
+    [b.name, ...b.variants.map((v) => `${b.name} ${v}`)].map((n) => `<option value="${esc(n)}">${esc(g.maker.split(" (")[0])}</option>`))).join("");
+  // picking a Philippine brand on a fresh form switches currency to PHP
+  form.elements.brand.addEventListener("change", () => {
+    if (window.findPhBrand?.(form.elements.brand.value) && !localStorage.getItem(STORE_KEY)) form.elements.currency.value = "PHP";
+  });
   $("#yearLabel").textContent = YEAR;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
