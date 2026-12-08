@@ -1,39 +1,36 @@
 /* ==========================================================================
    Cigarette Wrapped — type-led, flat colour, no ornament.
-   Display: Archivo (variable width, condensed for figures and headlines)
-   Data/labels: IBM Plex Mono
+   Display: Big Shoulders Display (tall, condensed, signage-like) for figures and headlines
+   Text:    Instrument Serif, roman and italic, for anything you read
+   Data:    Martian Mono (variable width, set narrow) for labels, numbers in rows, sources
    ========================================================================== */
 
 @font-face {
-  font-family: "Archivo"; font-style: normal; font-display: swap;
-  font-weight: 100 900; font-stretch: 62% 125%;
-  src: url("/fonts/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+  font-family: "Big Shoulders"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("/fonts/big-shoulders-display-latin-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: "Archivo"; font-style: normal; font-display: swap;
-  font-weight: 100 900; font-stretch: 62% 125%;
-  src: url("/fonts/archivo-latin-ext-wdth-normal.woff2") format("woff2-variations");
+  font-family: "Big Shoulders"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("/fonts/big-shoulders-display-latin-ext-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 @font-face {
-  font-family: "Plex Mono"; font-style: normal; font-display: swap; font-weight: 400;
-  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-family: "Instrument Serif"; font-style: normal; font-display: swap; font-weight: 400;
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Serif"; font-style: italic; font-display: swap; font-weight: 400;
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Martian Mono"; font-style: normal; font-display: swap; font-weight: 100 800; font-stretch: 75% 112.5%;
+  src: url("/fonts/martian-mono-latin-wdth-normal.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: "Plex Mono"; font-style: normal; font-display: swap; font-weight: 400;
-  src: url("/fonts/ibm-plex-mono-latin-ext-400-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-display: swap; font-weight: 500;
-  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-display: swap; font-weight: 500;
-  src: url("/fonts/ibm-plex-mono-latin-ext-500-normal.woff2") format("woff2");
+  font-family: "Martian Mono"; font-style: normal; font-display: swap; font-weight: 100 800; font-stretch: 75% 112.5%;
+  src: url("/fonts/martian-mono-latin-ext-wdth-normal.woff2") format("woff2-variations");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
@@ -44,8 +41,10 @@
   --tobacco: #4a3222;
   --cobalt: #2433c9;
   --ash: #c4bfb5;
-  --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --mono: "Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Big Shoulders is listed as a fallback in each stack so ₱ (missing from the serif and mono) still renders */
+  --display: "Big Shoulders", "Arial Narrow", sans-serif;
+  --serif: "Instrument Serif", "Big Shoulders", Georgia, serif;
+  --mono: "Martian Mono", "Big Shoulders", ui-monospace, Menlo, monospace;
   --pad: 22px;
 }
 
@@ -53,8 +52,8 @@
 html, body { height: 100%; }
 body {
   background: var(--ink); color: var(--paper);
-  font: 400 16px/1.45 var(--sans);
-  font-feature-settings: "tnum" 1;
+  font: 400 18px/1.35 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 button, input, select { font: inherit; color: inherit; }
@@ -67,7 +66,7 @@ legend { padding: 0; }
 .mono { font-family: var(--mono); font-weight: 500; font-size: 11.5px; line-height: 1.4; letter-spacing: .06em; text-transform: uppercase; }
 
 /* wordmark: a cigarette drawn as flat bars */
-.wordmark { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-stretch: 75%; font-size: 15px; letter-spacing: .02em; text-transform: uppercase; }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; letter-spacing: .02em; text-transform: uppercase; }
 .mark { display: inline-block; width: 30px; height: 7px; background: linear-gradient(90deg, #d38a45 0 30%, currentColor 30% 90%, var(--ember) 90%); }
 
 /* ==========================================================================
@@ -82,7 +81,7 @@ legend { padding: 0; }
 
 .intro { padding: 48px 0 36px; }
 .title {
-  font-weight: 850; font-stretch: 62%; text-transform: uppercase;
+  font-weight: 850; text-transform: uppercase;
   font-size: clamp(56px, 17.5vw, 116px); line-height: .84; letter-spacing: -.005em;
 }
 .title span { color: var(--ember); }
@@ -97,7 +96,7 @@ legend { padding: 0; }
 
 .q input, .q select {
   width: 100%; background: transparent; border: 0; border-bottom: 2px solid #f1ece244; border-radius: 0;
-  padding: 4px 0 8px; font-size: 30px; font-weight: 700; font-stretch: 80%;
+  padding: 4px 0 8px; font-size: 30px; font-weight: 700;
   outline: none; appearance: none; -webkit-appearance: none; transition: border-color .15s;
 }
 .q input::placeholder { color: #f1ece240; font-weight: 500; }
@@ -123,6 +122,7 @@ legend { padding: 0; }
 .stretch .sl { display: block; font-size: 12.5px; font-weight: 600; color: #f1ece2b3; margin-bottom: 4px; }
 .stretch input, .stretch select { font-size: 21px; padding: 2px 0 6px; }
 .stretch .month-year { gap: 8px; }
+.month-year select { padding-right: 30px; text-overflow: ellipsis; }
 .add-stretch {
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px 10px 12px; border: 1.5px dashed #f1ece266;
   background: transparent; font-size: 15px; font-weight: 600; line-height: 1;
@@ -149,7 +149,7 @@ legend { padding: 0; }
 .start {
   display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 24px;
   padding: 20px 22px; border: 0; background: var(--ember); color: var(--ink);
-  font-weight: 850; font-stretch: 70%; font-size: 30px; text-transform: uppercase; line-height: 1;
+  font-weight: 850; font-size: 30px; text-transform: uppercase; line-height: 1;
 }
 .start svg { width: 40px; height: 20px; transition: transform .2s; }
 .start:hover svg { transform: translateX(6px); }
@@ -206,14 +206,14 @@ legend { padding: 0; }
 
 /* type scale */
 .fig {          /* hero figure */
-  font-weight: 850; font-stretch: 62%; font-size: clamp(96px, 34vw, 168px);
+  font-weight: 850; font-size: clamp(96px, 34vw, 168px);
   line-height: .8; padding-bottom: .16em; margin-left: -.035em; white-space: nowrap;
 }
 .fig + .sub { margin-top: -.1em; }
 .fig.m { font-size: clamp(80px, 27vw, 136px); }
 .fig.s { font-size: clamp(60px, 19vw, 100px); }
 .head {         /* condensed uppercase headline */
-  font-weight: 800; font-stretch: 66%; text-transform: uppercase;
+  font-weight: 800; text-transform: uppercase;
   font-size: clamp(40px, 12.5vw, 64px); line-height: .88;
 }
 .head.l { font-size: clamp(52px, 16vw, 84px); }
@@ -229,14 +229,14 @@ legend { padding: 0; }
 .rows { list-style: none; border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 .rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 .rows .k { font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
-.rows .v { font-weight: 750; font-stretch: 75%; font-size: 26px; line-height: 1; text-align: right; }
-.rows.big .v { font-size: 44px; font-weight: 850; font-stretch: 62%; }
+.rows .v { font-weight: 750; font-size: 26px; line-height: 1; text-align: right; }
+.rows.big .v { font-size: 44px; font-weight: 850; }
 
 /* ranked list */
 .ranked { list-style: none; border-top: 1.5px solid currentColor; }
 .ranked li { display: grid; grid-template-columns: 56px 1fr; align-items: baseline; padding: 12px 0 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 .ranked .n { font-family: var(--mono); font-size: 12px; font-weight: 500; }
-.ranked .t { font-weight: 800; font-stretch: 66%; font-size: 40px; line-height: .9; text-transform: uppercase; }
+.ranked .t { font-weight: 800; font-size: 40px; line-height: .9; text-transform: uppercase; }
 .ranked li:first-child .t { color: var(--ac); }
 .ranked .meta { grid-column: 2; display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
 .ranked .share { grid-column: 2; height: 6px; margin-top: 7px; background: color-mix(in srgb, currentColor 16%, transparent); }
@@ -284,13 +284,13 @@ legend { padding: 0; }
 .receipt li b { font-weight: 500; text-align: right; max-width: 58%; }
 .receipt .total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; }
 .receipt .total span { font-weight: 500; text-transform: uppercase; }
-.receipt .total b { font-family: var(--sans); font-weight: 850; font-stretch: 62%; font-size: 46px; line-height: .9; }
+.receipt .total b { font-family: var(--display); font-weight: 850; font-size: 46px; line-height: .9; }
 .receipt .foot { margin-top: 8px; font-size: 10px; opacity: .6; text-transform: uppercase; }
 
 .final-actions { margin-top: 12px; display: grid; gap: 4px; }
 .btn-primary {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 16px; border: 0;
-  background: var(--ink); color: var(--paper); font-weight: 750; font-stretch: 80%; font-size: 18px;
+  background: var(--ink); color: var(--paper); font-weight: 750; font-size: 18px;
 }
 .btn-primary svg { width: 18px; height: 18px; }
 .btn-primary:active { opacity: .85; }
@@ -315,7 +315,7 @@ legend { padding: 0; }
 .btn-inline {
   position: relative; z-index: 30; align-self: flex-start; display: inline-flex; align-items: center; gap: 9px;
   margin-top: 16px; padding: 11px 16px 11px 13px; border: 0; background: var(--fg); color: var(--bg);
-  font-weight: 750; font-stretch: 80%; font-size: 16px; line-height: 1;
+  font-weight: 750; font-size: 16px; line-height: 1;
 }
 .btn-inline svg { width: 16px; height: 16px; }
 .btn-inline:active { opacity: .85; }
@@ -323,3 +323,84 @@ legend { padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+
+/* ==========================================================================
+   Type system
+   ========================================================================== */
+/* display: tall condensed caps */
+.wordmark, .title .t-d, .q input, .q select, .start, .fig, .head, .rows .v, .ranked .t,
+.receipt .total b, .btn-primary, .btn-inline, .chip, .add-stretch {
+  font-family: var(--display); font-variant-numeric: lining-nums tabular-nums;
+}
+/* mono: narrow width so labels stay compact */
+.mono, .note, .legend, .bars-x, .rows .k, .ranked .n, .ranked .meta, .timeline li span:first-child,
+.receipt, .links button, .stretch-remove, .chip .rank, .sheet ol li::before, .date-hint {
+  font-family: var(--mono); font-stretch: 82%;
+}
+/* serif italic: the voice */
+.it, .sub, .title .t-s, .serif-xl, .q-label em, .stretch .sl em, .copy b, .copy em, .receipt-head .it {
+  font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -.01em;
+}
+
+/* setup */
+.title { line-height: 1; }
+.title .t-d { display: block; font-weight: 800; font-size: clamp(72px, 25vw, 136px); line-height: .82; letter-spacing: -.01em; text-transform: uppercase; }
+.title .t-d b { color: var(--ember); font-weight: 800; }
+.title .t-s { display: block; font-size: clamp(52px, 17vw, 96px); line-height: .9; margin-top: .06em; }
+.lede { font-size: 21px; line-height: 1.3; max-width: 30ch; }
+.q-label { font-size: 18px; font-weight: 400; margin-bottom: 6px; }
+.q-label em { color: #f1ece280; margin-left: 2px; }
+.q-help { font-size: 16px; line-height: 1.35; }
+.q input, .q select { font-size: 38px; font-weight: 700; padding: 2px 0 6px; letter-spacing: .005em; }
+.q input::placeholder { font-weight: 400; }
+.stretch .sl { font-size: 15.5px; font-weight: 400; }
+.stretch input, .stretch select { font-size: 28px; }
+.chip { font-size: 19px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; padding: 8px 13px 7px 10px; }
+.add-stretch { font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.start { font-size: 38px; font-weight: 800; letter-spacing: .01em; }
+.wordmark { font-size: 19px; font-weight: 800; letter-spacing: .03em; }
+.mono { font-size: 10.5px; letter-spacing: .04em; }
+.disclaimer { font-family: var(--serif); font-size: 15px; font-style: italic; letter-spacing: 0; }
+.form-error { font-family: var(--mono); font-stretch: 82%; }
+
+/* slides */
+.fig { font-weight: 800; font-size: clamp(120px, 42vw, 210px); line-height: .78; padding-bottom: .16em; letter-spacing: -.01em; }
+.fig.m { font-size: clamp(96px, 33vw, 168px); }
+.fig.s { font-size: clamp(72px, 24vw, 124px); }
+.fig + .sub { margin-top: 0; }
+.head { font-weight: 800; font-size: clamp(50px, 16vw, 80px); line-height: .84; letter-spacing: .005em; }
+.head.l { font-size: clamp(64px, 21vw, 108px); }
+.sub { font-size: clamp(30px, 9vw, 40px); line-height: 1; }
+.serif-xl { font-size: clamp(84px, 28vw, 150px); line-height: .82; margin-top: -.02em; }
+.copy { font-size: 20px; line-height: 1.28; max-width: 30ch; }
+.copy b { font-size: 1.04em; }
+.note { font-size: 9.5px; letter-spacing: .01em; }
+.rows .k { font-size: 10.5px; }
+.rows .v { font-weight: 700; font-size: 32px; }
+.rows.big .v { font-weight: 800; font-size: 54px; }
+.ranked .t { font-weight: 800; font-size: 50px; line-height: .86; }
+.ranked.brands .t { font-size: 38px; }
+.ranked .meta { font-size: 10px; }
+.legend, .bars-x { font-size: 9.5px; }
+.timeline li { font-size: 17.5px; line-height: 1.2; }
+.timeline li span:first-child { font-size: 10px; }
+
+/* receipt + actions */
+.receipt { font-size: 10.5px; }
+.receipt-head .head { font-size: 44px; }
+.receipt-head .it { display: block; font-size: 40px; line-height: .8; }
+.receipt .total b { font-weight: 800; font-size: 58px; }
+.btn-primary { font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
+.btn-inline { font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
+.links button { font-size: 10.5px; }
+.help-line { font-size: 16px; line-height: 1.3; }
+.help-line b { font-family: var(--display); font-weight: 800; font-size: 1.15em; letter-spacing: .02em; font-style: normal; }
+.warning { margin-top: 10px; border: 2px solid currentColor; padding: 7px 10px 6px; font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: .04em; text-transform: uppercase; line-height: 1.1; }
+.warning span { font-family: var(--mono); font-stretch: 82%; font-weight: 500; font-size: 9.5px; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.sheet ol li { font-size: 19px; line-height: 1.25; }
+.sheet ol b { font-family: var(--serif); font-style: italic; font-weight: 400; }
+.sheet p { font-size: 15.5px; }
+.month-year { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.q .month-year select { padding-right: 18px; }
+.q .month-year select, .q .month-year input { font-size: 32px; }
+.stretch .month-year select, .stretch .month-year input { font-size: 28px; }

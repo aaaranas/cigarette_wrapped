@@ -16,9 +16,10 @@
 <meta property="og:title" content="Cigarette Wrapped">
 <meta property="og:description" content="Your year in cigarettes, as a story.">
 <meta property="og:image" content="/icons/icon-512.png">
-<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=6">
+<link rel="preload" href="/fonts/big-shoulders-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/martian-mono-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=7">
 </head>
 <body>
 
@@ -30,7 +31,7 @@
   </header>
 
   <section class="intro">
-    <h1 class="title">Your <span id="yearLabel">2026</span><br>in cigarettes.</h1>
+    <h1 class="title"><span class="t-d">Your <b id="yearLabel">2026</b></span><span class="t-s">in cigarettes.</span></h1>
     <p class="lede">A few questions, then a short story about your year: how much, how often, what it cost. Your answers stay on this device.</p>
   </section>
 
@@ -169,8 +170,8 @@
   </div>
 </section>
 
-<script src="/brands.js?v=6"></script>
-<script src="/app.js?v=6"></script>
+<script src="/brands.js?v=7"></script>
+<script src="/app.js?v=7"></script>
 <script>
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     // when an updated worker takes over, reload once so page and scripts match

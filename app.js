@@ -226,7 +226,7 @@
     add({ theme: "ember", dur: 5000, html: () => `
       ${eyebrow("Your year")}
       <div class="fig r" style="--d:.15">${YEAR}</div>
-      <div class="head l r" style="--d:.3">Wrapped</div>
+      <div class="serif-xl r" style="--d:.3">Wrapped</div>
       <p class="copy gap-l r" style="--d:.6">${name ? `${name}, this` : "This"} is your year in cigarettes, from ${s.yrFromLong} to ${TODAY}.</p>
       <p class="mono push r" style="--d:1">Tap right to continue. Hold to pause.</p>` });
 
@@ -391,7 +391,7 @@
     add({ theme: "ember", final: true, dur: 0, html: () => `
       <div class="receipt r" style="--d:.1">
         <div class="receipt-head">
-          <div class="head">${YEAR}<br>Wrapped</div>
+          <div class="head">${YEAR}<span class="it">Wrapped</span></div>
           <div class="meta">${name ? name + "<br>" : ""}${s.yrFrom}–${esc(TODAY)}</div>
         </div>
         <ul>
@@ -419,7 +419,10 @@
           <button id="editBtn">Edit answers</button>
         </div>
       </div>
-      <p class="help-line push">Ready to stop? Free help at <a href="https://smokefree.gov" target="_blank" rel="noopener">smokefree.gov</a> or 1-800-QUIT-NOW in the US, or your national quitline.</p>` });
+      <div class="push">
+        <p class="help-line">Ready to stop? Call the <b>DOH Quitline 1558</b>. It's free, with counselling from the Lung Center of the Philippines.${cur !== "PHP" ? " Outside the Philippines, call your national quitline." : ""}</p>
+        <p class="warning"><span>Warning</span>Smoking causes lung cancer, heart disease and stroke.</p>
+      </div>` });
 
     return out;
   }
@@ -427,18 +430,15 @@
   // ---------- share image (1080 × 1920, Instagram Story size) ----------
   async function renderShareImage(inp, s) {
     try {
-      await Promise.all([
-        document.fonts.load('850 100px "Archivo"'), document.fonts.load('500 30px "Plex Mono"'),
-        document.fonts.load(`500 30px "Plex Mono"`, CURRENCIES[inp.currency]),
-        document.fonts.load('850 100px "Archivo"', CURRENCIES[inp.currency]),
-      ]);
+      await loadCanvasFonts(CURRENCIES[inp.currency]);
     } catch (_) {}
     const W = 1080, H = 1920, M = 84;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
     const INK = "#141210", PAPER = "#f1ece2", EMBER = "#ff4f1f";
-    const disp = (size, wt = 850) => { x.font = `extra-condensed ${wt} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; if ("fontStretch" in x) x.fontStretch = "extra-condensed"; };
-    const mono = (size) => { x.font = `500 ${size}px "Plex Mono", Menlo, monospace`; if ("fontStretch" in x) x.fontStretch = "normal"; };
+    const disp = (size, wt = 800) => { x.font = `${wt} ${size}px "Big Shoulders", "Arial Narrow", sans-serif`; };
+    const serif = (size) => { x.font = `italic 400 ${size}px "Instrument Serif", Georgia, serif`; };
+    const mono = (size) => { x.font = `500 ${size}px "Martian Mono", "Big Shoulders", Menlo, monospace`; if ("fontStretch" in x) x.fontStretch = "semi-condensed"; };
     const cur = inp.currency;
 
     x.fillStyle = EMBER; x.fillRect(0, 0, W, H);
@@ -451,12 +451,11 @@
     x.fillRect(M, 142, W - M * 2, 3);
 
     // hero
-    disp(340); x.fillText(fmt(s.total), M - 12, 470);
-    disp(96, 800); x.fillText("CIGARETTES", M, 616);
-    disp(96, 800); x.fillText(`IN ${YEAR}`, M, 704);
+    disp(400); x.fillText(fmt(s.total), M - 10, 500);
+    serif(150); x.fillText(`cigarettes in ${YEAR}`, M - 4, 650);
 
     // receipt
-    const rx = M, ry = 790, rw = W - M * 2, rh = 970;
+    const rx = M, ry = 740, rw = W - M * 2, rh = 920;
     x.fillStyle = PAPER; x.fillRect(rx, ry, rw, rh);
     x.fillStyle = INK;
     const ix = rx + 44, iw = rw - 88;
@@ -488,8 +487,8 @@
     // dashed separator
     for (let d = ix; d < ix + iw; d += 18) x.fillRect(d, y - 10, 10, 3);
     y += 140;
-    mono(30); x.fillText("TOTAL SPENT", ix, y);
-    disp(150); x.textAlign = "right"; x.fillText(money(s.spent, cur), ix + iw, y); x.textAlign = "left";
+    mono(26); x.fillText("TOTAL SPENT", ix, y);
+    disp(170); x.textAlign = "right"; x.fillText(money(s.spent, cur), ix + iw, y + 10); x.textAlign = "left";
 
     mono(22); x.globalAlpha = 0.6;
     x.fillText("ESTIMATES, NOT A DIAGNOSIS.", ix, ry + rh - 44);
@@ -497,19 +496,36 @@
 
     // footer
     mono(24);
-    x.fillText(`READY TO STOP IN ${YEAR + 1}? SMOKEFREE.GOV`, M, H - 92);
+    quitFooter(x, mono, M, W, H);
     return c;
   }
 
+  // shared footer: Philippine quitline + pack-style warning
+  function quitFooter(x, mono, M, W, H) {
+    x.save();
+    x.strokeStyle = x.fillStyle; x.lineWidth = 3; x.strokeRect(M, H - 210, W - M * 2, 74);
+    mono(20); x.fillText("WARNING", M + 20, H - 176);
+    x.font = `800 30px "Big Shoulders", "Arial Narrow", sans-serif`;
+    x.fillText("SMOKING CAUSES LUNG CANCER, HEART DISEASE AND STROKE.", M + 20, H - 147);
+    mono(21); x.fillText(`READY TO STOP? DOH QUITLINE 1558 · FREE`, M, H - 80);
+    x.restore();
+  }
+
+  const loadCanvasFonts = (sym) => Promise.all([
+    document.fonts.load('800 100px "Big Shoulders"'), document.fonts.load(`800 100px "Big Shoulders"`, sym),
+    document.fonts.load('italic 400 100px "Instrument Serif"'), document.fonts.load('500 30px "Martian Mono"'),
+  ]);
+
   // ---------- top 5 share image ----------
   async function renderTop5Image(inp, s) {
-    try { await Promise.all([document.fonts.load('850 100px "Archivo"'), document.fonts.load('500 30px "Plex Mono"')]); } catch (_) {}
+    try { await loadCanvasFonts(CURRENCIES[inp.currency]); } catch (_) {}
     const W = 1080, H = 1920, M = 84;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
     const INK = "#141210", PAPER = "#f1ece2", EMBER = "#ff4f1f";
-    const disp = (size, wt = 850) => { x.font = `extra-condensed ${wt} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; if ("fontStretch" in x) x.fontStretch = "extra-condensed"; };
-    const mono = (size) => { x.font = `500 ${size}px "Plex Mono", Menlo, monospace`; if ("fontStretch" in x) x.fontStretch = "normal"; };
+    const disp = (size, wt = 800) => { x.font = `${wt} ${size}px "Big Shoulders", "Arial Narrow", sans-serif`; };
+    const serif = (size) => { x.font = `italic 400 ${size}px "Instrument Serif", Georgia, serif`; };
+    const mono = (size) => { x.font = `500 ${size}px "Martian Mono", "Big Shoulders", Menlo, monospace`; if ("fontStretch" in x) x.fontStretch = "semi-condensed"; };
     const top = s.brandsAll.slice(0, 5);
 
     x.fillStyle = INK; x.fillRect(0, 0, W, H);
@@ -519,19 +535,19 @@
     x.textAlign = "right"; x.fillText(`SINCE ${s.sinceLabel.toUpperCase()}`, W - M, 120); x.textAlign = "left";
     x.fillRect(M, 142, W - M * 2, 3);
 
-    disp(184); x.fillText(`MY TOP ${top.length}`, M - 6, 340);
-    x.fillStyle = EMBER; x.fillText("CIGARETTES", M - 6, 510);
+    disp(230); x.fillText(`MY TOP ${top.length}`, M - 6, 380);
+    x.fillStyle = EMBER; serif(170); x.fillText("cigarettes", M - 4, 520);
 
     // rows: fit names on one or two lines
-    let y = 600;
-    const rowH = top.length > 3 ? 216 : 290;
+    let y = 590;
+    const rowH = top.length > 3 ? 206 : 280;
     top.forEach((b, i) => {
       x.fillStyle = i === 0 ? EMBER : PAPER;
       mono(28); x.fillText(pad2(i + 1), M, y + 62);
       const nx = M + 110, nw = W - M - nx;
-      let size = 96; disp(size, 800);
+      let size = 110; disp(size, 800);
       const name = b.name.toUpperCase();
-      while (x.measureText(name).width > nw && size > 56) { size -= 4; disp(size, 800); }
+      while (x.measureText(name).width > nw && size > 60) { size -= 4; disp(size, 800); }
       if (x.measureText(name).width > nw) { // still too long: truncate
         let t = name; while (x.measureText(t + "…").width > nw && t.length > 3) t = t.slice(0, -1);
         x.fillText(t + "…", nx, y + 80);
@@ -548,9 +564,9 @@
     });
 
     x.fillStyle = PAPER; mono(24); x.globalAlpha = 0.75;
-    x.fillText(`${fmt(s.lifetimeCigs)} CIGARETTES · ${s.brandsAll.length} BRAND${s.brandsAll.length > 1 ? "S" : ""} · ESTIMATES`, M, H - 140);
+    x.fillText(`${fmt(s.lifetimeCigs)} CIGARETTES · ${s.brandsAll.length} BRAND${s.brandsAll.length > 1 ? "S" : ""} · ESTIMATES`, M, H - 250);
     x.globalAlpha = 1;
-    x.fillText(`READY TO STOP IN ${YEAR + 1}? SMOKEFREE.GOV`, M, H - 92);
+    quitFooter(x, mono, M, W, H);
     return c;
   }
 
@@ -579,6 +595,19 @@
     download(file);
     $("#sheetFile").textContent = file.name;
     $("#igSheet").hidden = false;
+  }
+
+  // ---------- fit big figures to the slide width ----------
+  function fitFigs(el) {
+    el.querySelectorAll(".fig").forEach((f) => {
+      f.style.fontSize = "";
+      const n = f.querySelector("[data-count]");
+      const prev = n?.textContent;
+      if (n) n.textContent = n.dataset.pre + fmt(+n.dataset.count, +n.dataset.dec) + n.dataset.suf;
+      let size = parseFloat(getComputedStyle(f).fontSize);
+      while (f.scrollWidth > f.clientWidth + 1 && size > 40) f.style.fontSize = (size -= 4) + "px";
+      if (n) n.textContent = prev;
+    });
   }
 
   // ---------- count-up ----------
@@ -633,6 +662,7 @@
     story.style.setProperty("--chrome", getComputedStyle(el).color);
     counter.textContent = `${pad2(idx + 1)}/${pad2(slides.length)}`;
     slides[idx].onEnter?.(el);
+    fitFigs(el);
     runCounts(el);
     [...progressEl.children].forEach((seg, j) => (seg.firstChild.style.width = j < idx ? "100%" : "0"));
   }

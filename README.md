@@ -34,7 +34,8 @@ Controls: tap right or left to move forward or back, hold to pause, use ← → 
 
 ## Design
 
-- **Type:** Archivo, a variable-width font. It's condensed for the big figures and headlines and normal width for body text. IBM Plex Mono is used for labels, data and source notes. Both are self-hosted in `fonts/` under the SIL Open Font License, so they work offline.
+- **Type:** three faces that pull against each other. Big Shoulders Display, a tall condensed grotesque, is used for figures and headlines. Instrument Serif, mostly in italic, is used for body text and the lines under each figure. Martian Mono, set semi-condensed, is used for labels and data. All three are self-hosted in `fonts/` under the SIL Open Font License, so they work offline. Big Shoulders also covers the ₱ sign, which the other two lack.
+- **Warnings:** the last slide and both share images carry a health warning and the DOH Quitline 1558 (free, run with the Lung Center of the Philippines). If your currency isn't PHP, the last slide also says to call your national quitline.
 - **Colour:** flat fields only: ink, paper, ember, tobacco, cobalt and ash. There are no gradients, glows or blurred shapes.
 - **Graphics:** made from the data itself (pack and day grids, the hour chart, data rows) rather than decoration.
 - **Copy:** plain and specific. Every estimate says what it's based on, right on the slide.
