@@ -6,7 +6,7 @@ It's a static site with no build step and no dependencies, and it installs as a 
 
 ## Your answers
 
-- **Now:** cigarettes a day, price per pack, currency, usual brand, and when you smoke most (up to 3, in order)
+- **Now:** cigarettes a day, price per pack, currency, usual brand, and when you smoke most (up to 3, in order). The options include a **Shift work** group (Before shift, First break, Lunch, Second break, After shift); its busiest-hours chart assumes a night shift of about 10pm–7am.
 - **When you started:** month and year
 - **Smoking history (optional):** a stretch for each time your brand, amount or price was different. Each one has from and to dates, a brand, cigarettes a day, and the price back then (leave it blank to use today's).
 - **Certain days (optional):** dates you type as MM/DD/YYYY. Slashes are added as you type, and the date is spelled out underneath so you can check it. Leave "To" empty for a single day. Add what you smoked, plus an optional count per day and price. These days replace your usual cigarettes; leave the count or price blank to keep your usual for that period.

@@ -143,6 +143,7 @@ legend { padding: 0; }
 .chip[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .chip[aria-pressed="true"] .rank { opacity: 1; color: var(--ember); }
 .chip:disabled { opacity: .3; cursor: default; }
+.chip-group { flex-basis: 100%; margin-top: 10px; opacity: .6; }
 
 .form-error { color: var(--ember); padding-top: 10px; text-transform: none; letter-spacing: .02em; }
 .start {

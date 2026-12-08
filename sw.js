@@ -1,7 +1,7 @@
 /* Offline support. Network first for everything from this site, so a new deploy is
    always picked up whole; the cache is only a fallback when offline.
    Bump VERSION (and ?v= in index.html) when you deploy. */
-const VERSION = "cw-v5";
+const VERSION = "cw-v6";
 const SHELL = [
   "/", "/index.html", "/style.css", "/app.js", "/brands.js", "/manifest.webmanifest",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png",

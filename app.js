@@ -37,6 +37,22 @@
     driving: { label: "While driving", persona: "The Driver",
       blurb: "The car is where you light up. Take the lighter and ashtray out of it: removing the cue is one of the simplest ways to break a trigger.",
       curve: [0, 2, 8, 4, 4, 8, 4, 2] },
+    // night shift (assumes roughly 10pm–7am); curves follow the DAY_BLOCKS 3-hour slots
+    preShift: { group: "shift", label: "Before shift", persona: "The Pre-Shift Smoker",
+      blurb: "You light up on the way in, before the night starts. Swap it for something else that says 'shift starting', like a coffee or a short walk, and you keep the ritual without the smoke.",
+      curve: [1, 0, 0, 0, 0, 0, 3, 9] },
+    firstBreak: { group: "shift", label: "First break", persona: "The First-Break Regular",
+      blurb: "The first break of the night comes with a cigarette. Spend it somewhere smoking isn't easy, or with a coworker who doesn't smoke, and the habit loses its spot.",
+      curve: [9, 2, 0, 0, 0, 0, 0, 3] },
+    shiftLunch: { group: "shift", label: "Lunch", persona: "The Midnight Luncher",
+      blurb: "Your meal break ends outside. Cravings tend to hit harder when you're tired, so have food and water ready for the break instead of heading straight for the door.",
+      curve: [6, 8, 1, 0, 0, 0, 0, 0] },
+    secondBreak: { group: "shift", label: "Second break", persona: "The Second Wind",
+      blurb: "The second break gets you through to the end of the shift, and the cigarette is often about staying awake. A cold drink, a snack or a few minutes of air can do the same job.",
+      curve: [1, 9, 3, 0, 0, 0, 0, 0] },
+    afterShift: { group: "shift", label: "After shift", persona: "The Wind-Down Smoker",
+      blurb: "The shift ends and the first thing you do is light up. Nicotine is a stimulant, so a cigarette right before bed can make daytime sleep harder to get.",
+      curve: [0, 1, 9, 3, 0, 0, 0, 0] },
   };
   const MOMENT_KEYS = Object.keys(MOMENTS);
   const DAY_BLOCKS = ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
@@ -685,12 +701,15 @@
 
   // ----- chips
   function renderChips() {
-    chipsEl.innerHTML = MOMENT_KEYS.map((k) => {
+    const chip = (k) => {
       const r = picked.indexOf(k);
       const on = r > -1;
       return `<button type="button" class="chip" data-k="${k}" aria-pressed="${on}" ${!on && picked.length >= 3 ? "disabled" : ""}>
         <span class="rank">${on ? r + 1 : "+"}</span>${MOMENTS[k].label}</button>`;
-    }).join("");
+    };
+    const general = MOMENT_KEYS.filter((k) => !MOMENTS[k].group), shift = MOMENT_KEYS.filter((k) => MOMENTS[k].group === "shift");
+    chipsEl.innerHTML = general.map(chip).join("") +
+      `<span class="chip-group mono">Shift work</span>` + shift.map(chip).join("");
   }
   chipsEl.addEventListener("click", (e) => {
     const b = e.target.closest(".chip"); if (!b) return;
