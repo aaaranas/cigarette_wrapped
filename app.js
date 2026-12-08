@@ -1,74 +1,58 @@
-/* Cigarette Wrapped — your year in smoke, as a story. All data stays in the browser. */
+/* Cigarette Wrapped — your year in cigarettes, as a story. All data stays in the browser. */
 (() => {
   "use strict";
 
   // ---------- constants (sources in README) ----------
   const MIN_PER_CIG_SMOKING = 6;     // ~5–7 minutes to smoke one cigarette
-  const MIN_LIFE_LOST_PER_CIG = 20;  // UCL / Journal of Addiction, 2024 (~17 men, ~22 women)
+  const MIN_LIFE_LOST_PER_CIG = 20;  // Jackson et al., Addiction (UCL), 2024: ~17 men, ~22 women
   const TAR_MG_PER_CIG = 10;         // typical labelled tar yield; real intake varies
   const CIGS_PER_PACK = 20;
-  const STORE_KEY = "cigwrapped:v1";
+  const WAKING_HOURS = 16;
+  const STORE_KEY = "cigwrapped:v2";
 
   const CURRENCIES = {
-    USD: { sym: "$", rate: 1, locale: "en-US" },
-    EUR: { sym: "€", rate: 0.92, locale: "de-DE" },
-    GBP: { sym: "£", rate: 0.79, locale: "en-GB" },
-    CAD: { sym: "$", rate: 1.37, locale: "en-CA" },
-    AUD: { sym: "$", rate: 1.52, locale: "en-AU" },
-    PHP: { sym: "₱", rate: 57, locale: "en-PH" },
-    INR: { sym: "₹", rate: 84, locale: "en-IN" },
-    JPY: { sym: "¥", rate: 150, locale: "ja-JP" },
+    PHP: "₱", USD: "$", EUR: "€", GBP: "£", CAD: "$", AUD: "$", INR: "₹", JPY: "¥",
   };
 
-  // rough USD prices for the "instead you could have…" slide
-  const INSTEAD = [
-    { e: "🍕", usd: 18, label: "large pizzas" },
-    { e: "🎟️", usd: 120, label: "concert tickets" },
-    { e: "📺", usd: 12, label: "months of streaming" },
-    { e: "✈️", usd: 600, label: "weekend getaways" },
-  ];
-
+  // persona copy: one observation, one practical note. No jokes at the reader's expense.
   const MOMENTS = {
-    coffee: { label: "Morning coffee", ico: "☕", persona: "The Sunrise Ritualist",
-      blurb: "Before the inbox, before the world: you and the first light of the day. Your lungs are morning people too, they'd just like a different ritual.",
-      aura: ["#ffc864", "#ff5b1f", "#f037a5"], curve: [0, 1, 9, 6, 4, 3, 3, 2] },
-    meals: { label: "After meals", ico: "🍽️", persona: "The Digestif",
-      blurb: "For you, a meal isn't over until something's on fire. Three courses: main, dessert, smoke.",
-      aura: ["#c6f432", "#2de2a6", "#ffc864"], curve: [0, 1, 3, 4, 8, 3, 8, 3] },
-    work: { label: "Work breaks", ico: "💼", persona: "The Break Room Regular",
-      blurb: "You know every security guard, every loading dock, every bench with a view of the parking lot. Your calendar has invisible meetings.",
-      aura: ["#2d46b9", "#7b2ff7", "#2de2a6"], curve: [0, 1, 4, 7, 7, 8, 3, 1] },
-    drinks: { label: "With drinks", ico: "🍻", persona: "The Ashtray Socialite",
-      blurb: "One drink in and you're out on the patio making friends with strangers. Your best conversations smell like smoke.",
-      aura: ["#f037a5", "#7b2ff7", "#ff5b1f"], curve: [1, 0, 1, 2, 2, 4, 8, 9] },
-    stress: { label: "Stress", ico: "🌪️", persona: "The Pressure Valve",
-      blurb: "Deadline? Smoke. Argument? Smoke. Email with 'quick question'? Smoke. You use cigarettes to breathe, which is ironic.",
-      aura: ["#ff3b3b", "#ff5b1f", "#7b2ff7"], curve: [0, 2, 5, 7, 6, 8, 6, 3] },
-    night: { label: "Late nights", ico: "🌙", persona: "The Midnight Ember",
-      blurb: "The world goes quiet and you go to the window. You've seen more 2 a.m. skies than most astronomers.",
-      aura: ["#1e3264", "#7b2ff7", "#2de2a6"], curve: [6, 3, 1, 2, 2, 3, 6, 9] },
-    driving: { label: "Driving", ico: "🚗", persona: "The Open Road Exhaust",
-      blurb: "Window cracked, elbow out, the road and a lit cigarette. Your car has its own weather system.",
-      aura: ["#ffc864", "#2d46b9", "#c6f432"], curve: [0, 2, 8, 4, 4, 8, 4, 2] },
+    coffee: { label: "Morning coffee", persona: "The Early Riser",
+      blurb: "Your first cigarette comes with the first coffee. How soon you smoke after waking is one of the clearest signs of nicotine dependence, which makes the morning routine the place to start changing things.",
+      curve: [0, 1, 9, 6, 4, 3, 3, 2] },
+    meals: { label: "After meals", persona: "The After-Dinner Smoker",
+      blurb: "A meal isn't finished until you've stepped outside. Getting up from the table and doing something else with your hands breaks that link faster than willpower alone.",
+      curve: [0, 1, 3, 4, 8, 3, 8, 3] },
+    work: { label: "Work breaks", persona: "The Break-Taker",
+      blurb: "Your cigarettes keep time with the working day. The break is the real habit: keep the walk and the fresh air, drop the cigarette.",
+      curve: [0, 1, 4, 7, 7, 8, 3, 1] },
+    drinks: { label: "With drinks", persona: "The Social Smoker",
+      blurb: "For you, drinking and smoking arrive together. Nights out are where quit attempts most often slip, so they are the ones to plan for first.",
+      curve: [1, 0, 1, 2, 2, 4, 8, 9] },
+    stress: { label: "Under stress", persona: "The Pressure Valve",
+      blurb: "You reach for one when things get tense. Part of the relief is nicotine easing the withdrawal that built up since the last cigarette, which is why smokers' baseline stress tends to fall after quitting.",
+      curve: [0, 2, 5, 7, 6, 8, 6, 3] },
+    night: { label: "Late at night", persona: "The Night Owl",
+      blurb: "Most of your smoking happens after dark, when the day is done and nobody needs anything from you. A craving usually fades within minutes if you let it pass.",
+      curve: [6, 3, 1, 2, 2, 3, 6, 9] },
+    driving: { label: "While driving", persona: "The Driver",
+      blurb: "The car is where you light up. Take the lighter and ashtray out of it: removing the cue is one of the simplest ways to break a trigger.",
+      curve: [0, 2, 8, 4, 4, 8, 4, 2] },
   };
-  const MOMENT_ORDER = ["coffee", "stress", "work", "meals", "drinks", "night", "driving"];
+  const MOMENT_KEYS = Object.keys(MOMENTS);
   const DAY_BLOCKS = ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
 
   // ---------- helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (n, d = 0) => Number(n).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
-  const compact = (n) => (n >= 1e6 ? fmt(n / 1e6, 1) + "M" : n >= 1e4 ? fmt(n / 1e3, n >= 1e5 ? 0 : 1) + "K" : fmt(n));
-
-  function money(n, cur, compactIt = false) {
-    const c = CURRENCIES[cur];
-    if (compactIt && n >= 1e5) return c.sym + compact(n);
-    return c.sym + fmt(n, cur === "JPY" || n >= 1000 ? 0 : 2);
-  }
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const money = (n, cur) => CURRENCIES[cur] + fmt(n, cur === "JPY" || n >= 100 ? 0 : 2);
 
   const now = new Date();
   const YEAR = now.getFullYear();
-  const DAY_OF_YEAR = Math.max(1, Math.round((now - new Date(YEAR, 0, 1)) / 864e5) + 1);
+  const DAYS_IN_YEAR = (YEAR % 4 === 0 && YEAR % 100 !== 0) || YEAR % 400 === 0 ? 366 : 365;
+  const DAY_OF_YEAR = Math.max(1, Math.floor((now - new Date(YEAR, 0, 1)) / 864e5) + 1);
+  const TODAY = now.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
   // ---------- stats ----------
   function compute(inp) {
@@ -77,327 +61,320 @@
     const packs = total / CIGS_PER_PACK;
     const spent = packs * inp.price;
     const minutesSmoking = total * MIN_PER_CIG_SMOKING;
-    const lifeMin = total * MIN_LIFE_LOST_PER_CIG;
+    const hours = minutesSmoking / 60;
+    const lifeDays = (total * MIN_LIFE_LOST_PER_CIG) / 1440;
     const tarG = (total * TAR_MG_PER_CIG) / 1000;
+    const perDayCost = (inp.perDay / CIGS_PER_PACK) * inp.price;
     const lifetimeCigs = inp.perDay * 365 * inp.years;
-    const lifetimeSpent = (lifetimeCigs / CIGS_PER_PACK) * inp.price;
-    const lifetimeLifeDays = (lifetimeCigs * MIN_LIFE_LOST_PER_CIG) / 1440;
-    const yearlyCost = ((inp.perDay * 365) / CIGS_PER_PACK) * inp.price;
-    // playful "top X%" based on a rough distribution of daily consumption
-    const topPct = Math.max(0.5, Math.min(99, 100 * Math.exp(-inp.perDay / 11)));
-    return { days, total, packs, spent, minutesSmoking, lifeMin, tarG, lifetimeCigs, lifetimeSpent, lifetimeLifeDays, yearlyCost, topPct };
+    return {
+      days, total, packs, spent, hours, lifeDays, tarG, perDayCost,
+      wakingShare: hours / (days * WAKING_HOURS),
+      yearlyCost: perDayCost * 365,
+      lifetimeCigs,
+      lifetimePacks: lifetimeCigs / CIGS_PER_PACK,
+      lifetimeSpent: (lifetimeCigs / CIGS_PER_PACK) * inp.price,
+      lifetimeLifeDays: (lifetimeCigs * MIN_LIFE_LOST_PER_CIG) / 1440,
+    };
   }
 
-  function dayRhythm(moment, total) {
-    const curve = MOMENTS[moment].curve;
-    const sum = curve.reduce((a, b) => a + b, 0);
-    return curve.map((v) => (v / sum) * total);
+  function rhythm(moments, perDay) {
+    const w = [3, 2, 1];
+    const sum = Array(8).fill(0);
+    moments.forEach((m, i) => MOMENTS[m].curve.forEach((v, j) => (sum[j] += v * w[i])));
+    const tot = sum.reduce((a, b) => a + b, 0) || 1;
+    return sum.map((v) => (v / tot) * perDay);
   }
 
-  function topMoments(moment, total) {
-    const order = [moment, ...MOMENT_ORDER.filter((m) => m !== moment)].slice(0, 5);
-    const shares = [0.34, 0.22, 0.17, 0.14, 0.13];
-    return order.map((m, i) => ({ ...MOMENTS[m], key: m, count: Math.round(total * shares[i]) }));
+  // ---------- markup helpers ----------
+  const count = (n, d = 0, pre = "", suf = "") =>
+    `<span data-count="${n}" data-dec="${d}" data-pre="${esc(pre)}" data-suf="${esc(suf)}">${esc(pre)}${fmt(n, d)}${esc(suf)}</span>`;
+  const eyebrow = (label, i, n) => `<div class="eyebrow mono r"><span>${label}</span><span>${pad2(i)} / ${pad2(n)}</span></div>`;
+
+  // a grid of squares, `on` of them filled
+  function cells(total, on, cols, { gap = 2, anim = true } = {}) {
+    const step = Math.max(1, Math.min(8, 900 / Math.max(1, on)));
+    let h = "";
+    for (let i = 0; i < total; i++) h += i < on ? `<i class="on" style="--i:${i}"></i>` : "<i></i>";
+    return `<div class="cells ${anim ? "anim" : ""}" style="--cols:${cols};--g:${gap}px;--step:${step}ms" aria-hidden="true">${h}</div>`;
   }
 
-  // ---------- slide builders ----------
-  function theme(bg, fg, accent) { return `--bg:${bg};--fg:${fg};--accent:${accent}`; }
-  const count = (n, d = 0, prefix = "", suffix = "") =>
-    `<span data-count="${n}" data-dec="${d}" data-prefix="${esc(prefix)}" data-suffix="${esc(suffix)}">${prefix}0${suffix}</span>`;
-  const smoke = (n = 5) => Array.from({ length: n }, (_, i) =>
-    `<span class="smoke" style="left:${8 + i * 19}%;--sd:${(i * 1.3).toFixed(1)}s;--sx:${i % 2 ? -50 : 60}px"></span>`).join("");
-
+  // ---------- slides ----------
   function buildSlides(inp, s) {
+    const N = 13;
     const name = inp.name ? esc(inp.name) : "";
-    const brand = inp.brand ? esc(inp.brand) : "Whatever was cheapest";
-    const m = MOMENTS[inp.moment];
+    const brand = inp.brand ? esc(inp.brand) : "No usual brand";
+    const ph = window.findPhBrand?.(inp.brand);
+    const top = MOMENTS[inp.moments[0]];
     const cur = inp.currency;
-    const rate = CURRENCIES[cur].rate;
-    const slides = [];
+    const out = [];
+    let i = 0;
+    const add = (o) => out.push({ ...o, n: ++i });
 
-    // 1. Intro
-    slides.push({ dur: 5000, style: theme("#ff5b1f", "#0d0d0d", "#f6f1e7"), html: `
-      <span class="shape blob drift" style="width:340px;height:340px;background:#ffc864;right:-140px;top:120px"></span>
-      <span class="shape blob float" style="width:220px;height:220px;background:#f037a5;left:-90px;bottom:80px"></span>
-      ${smoke(4)}
-      <div class="spacer"></div>
-      <div class="kicker r" style="--d:.1">${name ? `Hey ${name}.` : "Hey you."}</div>
-      <div class="huge r" style="--d:.3;font-size:clamp(56px,19vw,108px)">${YEAR}<br>Wrapped</div>
-      <div class="mid r mt" style="--d:.8">Your year, in smoke.</div>
-      <div class="spacer"></div>
-      <div class="small r" style="--d:1.2">Tap to go forward. Hold to pause.</div>` });
+    // 01 cover
+    add({ theme: "ember", dur: 5000, html: () => `
+      ${eyebrow("Your year", 1, N)}
+      <div class="fig r" style="--d:.15">${YEAR}</div>
+      <div class="head l r" style="--d:.3">Wrapped</div>
+      <p class="copy gap-l r" style="--d:.6">${name ? `${name}, this` : "This"} is your year in cigarettes, from 1 January to ${TODAY}.</p>
+      <p class="mono push r" style="--d:1">Tap right to continue. Hold to pause.</p>` });
 
-    // 2. Total cigarettes
-    const rackN = Math.min(140, Math.round(s.packs));
-    slides.push({ dur: 7000, style: theme("#1e3264", "#f6f1e7", "#ffc864"), html: `
-      <div class="kicker r" style="--d:.1">Since January 1st, you lit up</div>
-      <div class="huge accent r" style="--d:.3">${count(s.total)}</div>
-      <div class="big r" style="--d:.5">cigarettes.</div>
-      <div class="body r mt" style="--d:1.1">That's <b>${fmt(s.packs)} packs</b>. One every <b>${fmt(16 * 60 / inp.perDay)} minutes</b> you were awake.</div>
-      <div class="cig-rack" aria-hidden="true">${Array.from({ length: rackN }, (_, i) => `<i class="cig" style="--i:${i}"></i>`).join("")}</div>
-      <div class="small mt">${rackN < Math.round(s.packs) ? `First ${rackN} of your ${fmt(s.packs)} packs, one stick each.` : "One stick for every pack."}</div>` });
+    // 02 count + pack grid
+    const unit = Math.max(1, Math.ceil(s.packs / 360));
+    const packCells = Math.ceil(s.packs / unit);
+    add({ theme: "ink", dur: 7000, html: () => `
+      ${eyebrow("Cigarettes", 2, N)}
+      <div class="fig ac r" style="--d:.15">${count(s.total)}</div>
+      <div class="sub gap-s r" style="--d:.3">cigarettes since 1 January.</div>
+      <p class="copy gap r" style="--d:.5">That's <b>${fmt(s.packs)} packs</b>, or one cigarette every <b>${fmt((WAKING_HOURS * 60) / inp.perDay)} minutes</b> you're awake.</p>
+      <div class="gap-l r" style="--d:.5">
+        ${cells(packCells, packCells, 24)}
+        <div class="legend"><span>1 square = ${unit === 1 ? "1 pack" : unit + " packs"}</span><span>${fmt(s.packs)} packs</span></div>
+      </div>
+      <p class="note">${inp.perDay} a day × ${s.days} days so far this year.</p>` });
 
-    // 3. Time spent
-    const hours = s.minutesSmoking / 60;
-    slides.push({ dur: 7000, style: theme("#c6f432", "#0d0d0d", "#7b2ff7"), html: `
-      <span class="shape spin" style="width:260px;height:260px;right:-80px;bottom:-60px;border:28px dashed #0d0d0d22;border-radius:50%"></span>
-      <div class="kicker r" style="--d:.1">You spent</div>
-      <div class="huge r" style="--d:.3">${count(Math.round(s.minutesSmoking))}</div>
-      <div class="big r" style="--d:.5">minutes smoking.</div>
-      <div class="mid r mt-lg" style="--d:1.2">That's <span class="hl">${fmt(hours / 24, 1)} full days</span> standing outside.</div>
-      <div class="body r mt" style="--d:1.8">Enough time to watch ${fmt(hours / 2)} movies, or learn to say "no thanks" in ${Math.max(2, Math.round(hours / 40))} languages.</div>
-      <div class="source">Assumes ~${MIN_PER_CIG_SMOKING} minutes per cigarette.</div>` });
+    // 03 time + year grid
+    const daysSmoking = s.hours / 24;
+    add({ theme: "paper", dur: 7000, html: () => `
+      ${eyebrow("Time", 3, N)}
+      <div class="fig r" style="--d:.15">${count(Math.round(s.hours))}</div>
+      <div class="sub gap-s r" style="--d:.3">hours spent smoking.</div>
+      <p class="copy gap r" style="--d:.5">That's <b>${fmt(daysSmoking, 1)} days</b> back to back, or about <b>1 in every ${fmt(1 / s.wakingShare)}</b> of your waking hours.</p>
+      <div class="gap-l r" style="--d:.5">
+        ${cells(DAYS_IN_YEAR, Math.round(daysSmoking), 25)}
+        <div class="legend"><span>1 square = 1 day of ${YEAR}</span><span>${fmt(daysSmoking, 1)} days</span></div>
+      </div>
+      <p class="note">Assumes about ${MIN_PER_CIG_SMOKING} minutes per cigarette.</p>` });
 
-    // 4. Top brand
-    slides.push({ dur: 7000, style: theme("#0d0d0d", "#f6f1e7", "#ff5b1f"), html: `
-      ${smoke(5)}
-      <div class="kicker r" style="--d:.1">Your top brand of ${YEAR}</div>
-      <div class="big accent pop" style="--d:.4;opacity:0">${brand}</div>
-      ${(() => { const f = window.findPhBrand?.(inp.brand); return f ? `<div class="small r mt" style="--d:.8">Made by ${esc(f.maker)}</div>` : ""; })()}
-      <div class="body r mt-lg" style="--d:1">You went back to them <b>${fmt(s.total)} times</b>. That's loyalty most brands only dream about.</div>
-      <div class="spacer"></div>
-      <div class="r" style="--d:1.6">
-        <div class="kicker">You're in the</div>
-        <div class="huge accent">top ${s.topPct < 10 ? fmt(s.topPct, 1) : fmt(s.topPct)}%</div>
-        <div class="mid">of smokers by volume.</div>
-        <div class="source">A playful estimate from your daily count. Not a leaderboard you want to win.</div>
-      </div>` });
+    // 04 brand
+    add({ theme: "cobalt", dur: 6500, html: () => `
+      ${eyebrow("Top brand", 4, N)}
+      <div class="head l r" style="--d:.15">${brand}</div>
+      ${ph ? `<p class="mono gap r" style="--d:.35">Made by ${esc(ph.maker)}</p>` : ""}
+      <ul class="rows push r" style="--d:.6">
+        <li><span class="k">Packs bought</span><span class="v">${fmt(s.packs)}</span></li>
+        <li><span class="k">Cigarettes</span><span class="v">${fmt(s.total)}</span></li>
+        <li><span class="k">Per day</span><span class="v">${inp.perDay}</span></li>
+        <li><span class="k">Cost per day</span><span class="v">${money(s.perDayCost, cur)}</span></li>
+      </ul>` });
 
-    // 5. Top moments
-    const top = topMoments(inp.moment, s.total);
-    slides.push({ dur: 8000, style: theme("#f037a5", "#0d0d0d", "#f6f1e7"), html: `
-      <div class="kicker r" style="--d:.1">Your top smoke breaks</div>
-      <div class="big r" style="--d:.3">On repeat.</div>
-      <ol class="toplist">${top.map((t, i) => `
-        <li class="r" style="--d:${0.7 + i * 0.25}">
-          <span class="n">${i + 1}</span><span class="ico">${t.ico}</span>
-          <span><div class="t">${t.label}</div><div class="s">~${fmt(t.count)} cigarettes</div></span>
-        </li>`).join("")}
+    // 05 moments + rhythm
+    const r = rhythm(inp.moments, inp.perDay);
+    const maxR = Math.max(...r);
+    const peak = r.indexOf(maxR);
+    add({ theme: "ash", dur: 7500,
+      onEnter: (el) => el.querySelectorAll(".bars i").forEach((b) => (b.style.height = b.dataset.h + "%")),
+      onLeave: (el) => el.querySelectorAll(".bars i").forEach((b) => (b.style.height = "0")),
+      html: () => `
+      ${eyebrow("When", 5, N)}
+      <ol class="ranked">${inp.moments.map((m, j) => `
+        <li class="r" style="--d:${0.15 + j * 0.15}"><span class="n">${pad2(j + 1)}</span><span class="t">${MOMENTS[m].label}</span></li>`).join("")}
       </ol>
-      <div class="source">Your #1 is what you told us; the rest are estimated from common patterns.</div>` });
-
-    // 6. Daily rhythm
-    const rhythm = dayRhythm(inp.moment, inp.perDay);
-    const maxR = Math.max(...rhythm);
-    const peakIdx = rhythm.indexOf(maxR);
-    slides.push({ dur: 7000, style: theme("#2d46b9", "#f6f1e7", "#c6f432"), onEnter: (el) => {
-        el.querySelectorAll(".bars .b i").forEach((b) => (b.style.height = b.dataset.h + "%"));
-      }, onLeave: (el) => el.querySelectorAll(".bars .b i").forEach((b) => (b.style.height = "0")), html: `
-      <div class="kicker r" style="--d:.1">Your daily rhythm</div>
-      <div class="big r" style="--d:.3">Peak hours:<br><span class="accent">${DAY_BLOCKS[peakIdx]}–${DAY_BLOCKS[(peakIdx + 1) % 8]}</span></div>
-      <div class="bars" aria-hidden="true">${rhythm.map((v, i) => `
-        <div class="b ${i === peakIdx ? "top" : ""}"><i data-h="${Math.max(3, (v / maxR) * 100)}" style="--i:${i}"></i><span>${DAY_BLOCKS[i]}</span></div>`).join("")}
+      <div class="push r" style="--d:.5">
+        <p class="copy">Busiest hours: <b>${DAY_BLOCKS[peak]}–${DAY_BLOCKS[(peak + 1) % 8]}</b>.</p>
+        <div class="bars gap">${r.map((v, j) => `<i class="${j === peak ? "top" : ""}" data-h="${Math.max(2, (v / maxR) * 100)}" style="--i:${j}"></i>`).join("")}</div>
+        <div class="bars-x">${DAY_BLOCKS.map((b) => `<span>${b}</span>`).join("")}</div>
       </div>
-      <div class="body r mt" style="--d:1.4">An average day for you: <b>${inp.perDay} cigarettes</b>, clustered around <b>${m.label.toLowerCase()}</b>.</div>
-      <div class="source">Shape estimated from when you said you smoke most.</div>` });
+      <p class="note">Ranking is yours. Hour-by-hour shape is estimated from it.</p>` });
 
-    // 7. Persona
-    slides.push({ dur: 8000, style: theme("#0d0d0d", "#ffffff", "#ffffff") + `;--a1:${m.aura[0]};--a2:${m.aura[1]};--a3:${m.aura[2]}`, html: `
-      <span class="aura"></span>
-      <div class="kicker r" style="--d:.1">Your smoker personality</div>
-      <div class="spacer"></div>
-      <div class="r" style="--d:.5"><span class="badge">${m.ico} ${m.label}</span></div>
-      <div class="big r mt" style="--d:.8">${m.persona}</div>
-      <div class="body r mt" style="--d:1.3">${m.blurb}</div>
-      <div class="spacer"></div>` });
+    // 06 persona
+    add({ theme: "ink", dur: 8000, html: () => `
+      ${eyebrow("Your type", 6, N)}
+      <p class="mono r" style="--d:.15">Based on: ${top.label}</p>
+      <div class="head l ac gap r" style="--d:.3">${top.persona}</div>
+      <p class="copy push r" style="--d:.6">${top.blurb}</p>` });
 
-    // 8. Money
-    slides.push({ dur: 8000, style: theme("#f6f1e7", "#0d0d0d", "#ff5b1f"), html: `
-      <div class="kicker r" style="--d:.1">This year you paid</div>
-      <div class="huge accent r" style="--d:.3;font-size:clamp(52px,17vw,104px)">${count(Math.round(s.spent), 0, CURRENCIES[cur].sym)}</div>
-      <div class="mid r" style="--d:.5">to light money on fire.</div>
-      <div class="kicker r mt-lg" style="--d:1">That could have been roughly…</div>
-      <div class="instead">${INSTEAD.map((x, i) => `
-        <div class="r" style="--d:${1.2 + i * 0.2}"><span class="e">${x.e}</span><b>${fmt(Math.floor(s.spent / (x.usd * rate)))}</b><em>${x.label}</em></div>`).join("")}
+    // 07 money
+    add({ theme: "ember", dur: 7500, html: () => `
+      ${eyebrow("Spent", 7, N)}
+      <div class="fig m r" style="--d:.15">${count(Math.round(s.spent), 0, CURRENCIES[cur])}</div>
+      <div class="sub gap-s r" style="--d:.3">on cigarettes so far this year.</div>
+      <ul class="rows push r" style="--d:.6">
+        <li><span class="k">Per day</span><span class="v">${money(s.perDayCost, cur)}</span></li>
+        <li><span class="k">Per week</span><span class="v">${money(s.perDayCost * 7, cur)}</span></li>
+        <li><span class="k">Per month</span><span class="v">${money(s.perDayCost * 30.4, cur)}</span></li>
+        <li><span class="k">Full year at this rate</span><span class="v">${money(s.yearlyCost, cur)}</span></li>
+      </ul>` });
+
+    // 08 tar
+    add({ theme: "tobacco", dur: 6500, html: () => `
+      ${eyebrow("Tar", 8, N)}
+      <div class="fig ac r" style="--d:.15">${count(Math.round(s.tarG), 0, "", "g")}</div>
+      <div class="sub gap-s r" style="--d:.3">of tar drawn into your lungs.</div>
+      <p class="copy gap r" style="--d:.5">About the weight of <b>${fmt(Math.max(1, s.tarG / 4))} sugar cubes</b>. Some is breathed back out; the rest settles in your airways.</p>
+      <p class="note">Based on about ${TAR_MG_PER_CIG} mg of tar per cigarette, a typical labelled yield. Real intake depends on how you smoke.</p>` });
+
+    // 09 life
+    add({ theme: "ink", dur: 8000, html: () => `
+      ${eyebrow("Life", 9, N)}
+      <p class="copy r" style="--d:.15">Each cigarette shortens life by about ${MIN_LIFE_LOST_PER_CIG} minutes. This year, that adds up to</p>
+      <div class="fig ac gap r" style="--d:.35">${count(s.lifeDays, 1)}</div>
+      <div class="sub gap-s r" style="--d:.5">days.</div>
+      <div class="gap-l r" style="--d:.6">
+        ${cells(DAYS_IN_YEAR, Math.round(s.lifeDays), 25)}
+        <div class="legend"><span>1 square = 1 day</span><span>${fmt(s.lifeDays, 1)} days</span></div>
+      </div>
+      <p class="note">Jackson et al., Addiction (UCL), 2024: about 17 minutes per cigarette for men, 22 for women.</p>` });
+
+    // 10 lifetime
+    add({ theme: "cobalt", dur: 7000, html: () => `
+      ${eyebrow(`All time, ${inp.years} year${inp.years > 1 ? "s" : ""}`, 10, N)}
+      <div class="head r" style="--d:.15">Zoom out.</div>
+      <ul class="rows big push r" style="--d:.4">
+        <li><span class="k">Cigarettes</span><span class="v">${fmt(s.lifetimeCigs)}</span></li>
+        <li><span class="k">Packs</span><span class="v">${fmt(s.lifetimePacks)}</span></li>
+        <li><span class="k">Spent</span><span class="v ac">${money(s.lifetimeSpent, cur)}</span></li>
+        <li><span class="k">Life lost, est.</span><span class="v">${fmt(s.lifetimeLifeDays / 30.4, 1)} mo</span></li>
+      </ul>
+      <p class="note">At your current rate and today's price.</p>` });
+
+    // 11 quit attempts
+    const q = inp.quits;
+    add({ theme: "ash", dur: 6500, html: () => `
+      ${eyebrow("Quit attempts", 11, N)}
+      <div class="fig r" style="--d:.15;font-size:clamp(150px,52vw,260px)">${q}</div>
+      <div class="head gap r" style="--d:.35">${q === 0 ? "Not yet." : q === 1 ? "One try." : `${q} tries.`}</div>
+      <p class="copy push r" style="--d:.6">${q > 0
+        ? "Most people who stop for good tried several times first. Each attempt shows you which situations are hardest, and that's what the next one is built on."
+        : `Most people who stop for good needed more than one go. ${YEAR + 1} can be the first.`}</p>` });
+
+    // 12 next year
+    add({ theme: "paper", dur: 9000, html: () => `
+      ${eyebrow(`${YEAR + 1}`, 12, N)}
+      <p class="copy r" style="--d:.15">Stop on 1 January and you keep</p>
+      <div class="fig s ac gap-s r" style="--d:.3">${money(s.yearlyCost, cur)}</div>
+      <p class="copy gap r" style="--d:.45">Your body starts recovering within minutes.</p>
+      <ul class="timeline gap r" style="--d:.6">
+        <li><span>20 minutes</span><span>Heart rate and blood pressure drop.</span></li>
+        <li><span>12 hours</span><span>Carbon monoxide in the blood returns to normal.</span></li>
+        <li><span>2–12 weeks</span><span>Circulation improves and lung function increases.</span></li>
+        <li><span>1 year</span><span>Heart disease risk is about half a smoker's.</span></li>
+        <li><span>10 years</span><span>Lung cancer death risk is about half a smoker's.</span></li>
+      </ul>
+      <p class="note">World Health Organization, "Health benefits of smoking cessation".</p>` });
+
+    // 13 receipt
+    add({ theme: "ember", final: true, dur: 0, html: () => `
+      <div class="receipt r" style="--d:.1">
+        <div class="receipt-head">
+          <div class="head">${YEAR}<br>Wrapped</div>
+          <div class="meta">${name ? name + "<br>" : ""}1 Jan–${esc(TODAY)}</div>
+        </div>
+        <ul>
+          <li><span>Cigarettes</span><i class="dots"></i><b>${fmt(s.total)}</b></li>
+          <li><span>Packs</span><i class="dots"></i><b>${fmt(s.packs)}</b></li>
+          <li><span>Hours smoking</span><i class="dots"></i><b>${fmt(s.hours)}</b></li>
+          <li><span>Tar</span><i class="dots"></i><b>${fmt(s.tarG)} g</b></li>
+          <li><span>Life lost, est.</span><i class="dots"></i><b>${fmt(s.lifeDays, 1)} days</b></li>
+          <li><span>Brand</span><i class="dots"></i><b>${brand}</b></li>
+          <li><span>Type</span><i class="dots"></i><b>${top.persona}</b></li>
+        </ul>
+        <div class="total"><span>Total spent</span><b>${money(s.spent, cur)}</b></div>
+        <div class="foot">Cigarette Wrapped. Estimates, not a diagnosis.</div>
+      </div>
+      <div class="final-actions r" style="--d:.3">
+        <button class="btn-primary" id="igBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>
+          Share to Instagram
+        </button>
+        <div class="links">
+          <button id="saveBtn">Save image</button>
+          <button id="replayBtn">Replay</button>
+          <button id="editBtn">Edit answers</button>
+        </div>
+      </div>
+      <p class="help-line push">Ready to stop? Free help at <a href="https://smokefree.gov" target="_blank" rel="noopener">smokefree.gov</a> or 1-800-QUIT-NOW in the US, or your national quitline.</p>
+      <div class="sheet" id="igSheet" hidden>
+        <div class="head">Image saved.</div>
+        <ol>
+          <li>Open Instagram and tap +</li>
+          <li>Choose Story or Post</li>
+          <li>Pick cigarette-wrapped-${YEAR}.png from your photos</li>
+        </ol>
+        <p>On a computer, send the image to your phone first, or open this site on your phone to share directly.</p>
+        <button class="btn-primary" id="igClose">Done</button>
       </div>` });
 
-    // 9. Tar
-    const tarCups = s.tarG / 240; // ~240 g in a cup of a thick, honey-like liquid
-    slides.push({ dur: 7000, style: theme("#3b2a20", "#f6f1e7", "#d98a3a"), html: `
-      ${smoke(5)}
-      <div class="kicker r" style="--d:.1">The part nobody puts on the poster</div>
-      <div class="huge accent r" style="--d:.3">${count(Math.round(s.tarG))}g</div>
-      <div class="big r" style="--d:.5">of tar.</div>
-      <div class="body r mt-lg" style="--d:1.1">That's about the weight of <b>${s.tarG >= 150 ? fmt(s.tarG / 150, 1) + " smartphones" : fmt(s.tarG / 5, 0) + " sugar cubes"}</b> passing through your lungs. ${tarCups >= 0.25 ? `Picture roughly <b>${fmt(tarCups, 1)} cups</b> of sticky, black goo.` : ""}</div>
-      <div class="source">Based on ~${TAR_MG_PER_CIG} mg tar per cigarette (typical labelled yield). Actual intake varies with how you smoke.</div>` });
-
-    // 10. Life
-    const lifeDays = s.lifeMin / 1440;
-    slides.push({ dur: 8000, style: theme("#0d0d0d", "#f6f1e7", "#ff3b3b"), html: `
-      <div class="kicker r" style="--d:.1">Okay. The real number.</div>
-      <div class="body r" style="--d:.4">Each cigarette costs about ${MIN_LIFE_LOST_PER_CIG} minutes of life. This year's total:</div>
-      <div class="huge accent r mt" style="--d:.8">${count(lifeDays, 1)}</div>
-      <div class="big r" style="--d:1">days.</div>
-      <div class="mid r mt-lg" style="--d:1.6">Not days you smoked. <span class="hl">Days you won't get.</span></div>
-      <div class="spacer"></div>
-      <div class="source">Estimate from University College London research (Jackson et al., Journal of Addiction, 2024): ~17 min for men, ~22 min for women, per cigarette.</div>` });
-
-    // 11. Lifetime
-    slides.push({ dur: 8000, style: theme("#7b2ff7", "#ffffff", "#c6f432"), html: `
-      <span class="shape blob drift" style="width:300px;height:300px;background:#f037a5;left:-120px;top:-80px;opacity:.6"></span>
-      <div class="kicker r" style="--d:.1">Zoom out: ${inp.years} year${inp.years > 1 ? "s" : ""} of smoking</div>
-      <div class="r" style="--d:.4"><div class="huge accent">${count(s.lifetimeCigs)}</div><div class="mid">cigarettes, all time</div></div>
-      <div class="r mt-lg" style="--d:1"><div class="big">${money(s.lifetimeSpent, cur, true)}</div><div class="mid">spent at today's prices</div></div>
-      <div class="r mt-lg" style="--d:1.6"><div class="big accent">${fmt(s.lifetimeLifeDays / 30.4, 1)} months</div><div class="mid">of life on the line</div></div>` });
-
-    // 12. Quit attempts
-    const q = inp.quits;
-    slides.push({ dur: 7000, style: theme("#ffc864", "#0d0d0d", "#1e3264"), html: `
-      <div class="kicker r" style="--d:.1">Quit attempts this year</div>
-      <div class="huge r" style="--d:.3;font-size:clamp(110px,40vw,200px)">${q}</div>
-      ${q > 0 ? `
-      <div class="big r mt" style="--d:.8">${q === 1 ? "That one counts." : "Every one counts."}</div>
-      <div class="body r mt" style="--d:1.3">Most people need several tries before one sticks. Each attempt teaches you what your triggers are. You're not failing; you're rehearsing.</div>` : `
-      <div class="big r mt" style="--d:.8">The comeback hasn't started yet.</div>
-      <div class="body r mt" style="--d:1.3">Plenty of people who quit for good say the first try was the hardest to start. ${YEAR + 1} could be attempt #1.</div>`}` });
-
-    // 13. Next year
-    slides.push({ dur: 9000, style: theme("#2de2a6", "#0d0d0d", "#0d0d0d"), html: `
-      <div class="kicker r" style="--d:.1">Bonus track: ${YEAR + 1}, smoke-free</div>
-      <div class="big r" style="--d:.3">You'd keep <span style="text-decoration:underline;text-decoration-thickness:6px">${money(s.yearlyCost, cur)}</span>.</div>
-      <div class="body r mt" style="--d:.7">And your body starts paying you back almost immediately:</div>
-      <ul class="timeline">
-        <li class="r" style="--d:1"><b>20 minutes</b><span>Heart rate and blood pressure drop.</span></li>
-        <li class="r" style="--d:1.2"><b>12 hours</b><span>Carbon monoxide in your blood returns to normal.</span></li>
-        <li class="r" style="--d:1.4"><b>2–12 weeks</b><span>Circulation improves, lungs work better.</span></li>
-        <li class="r" style="--d:1.6"><b>1 year</b><span>Heart disease risk is about half a smoker's.</span></li>
-        <li class="r" style="--d:1.8"><b>10 years</b><span>Lung cancer death risk is about half a smoker's.</span></li>
-      </ul>
-      <div class="source">Source: World Health Organization, "Health benefits of smoking cessation".</div>` });
-
-    // 14. Summary card
-    slides.push({ dur: 0, interactive: true, cls: "summary", style: theme("#0d0d0d", "#f6f1e7", "#ff5b1f") + ";--card:#ff5b1f;--cardfg:#0d0d0d", onEnter: (el) => drawArt($("canvas", el), inp, s), html: `
-      <div class="card r" style="--d:.1" id="card">
-        <div class="cardart"><canvas width="600" height="300"></canvas></div>
-        <div class="grid">
-          <div><div class="lbl">Cigarettes</div><div class="val">${fmt(s.total)}</div></div>
-          <div><div class="lbl">Spent</div><div class="val">${money(s.spent, cur, true)}</div></div>
-          <div><div class="lbl">Hours smoking</div><div class="val">${fmt(hours)}</div></div>
-          <div><div class="lbl">Life lost</div><div class="val">${fmt(lifeDays, 1)} days</div></div>
-          <div><div class="lbl">Top brand</div><div class="val s">${brand}</div></div>
-          <div><div class="lbl">Personality</div><div class="val s">${m.persona}</div></div>
-        </div>
-        <div class="foot"><span>${name ? name + "'s " : ""}${YEAR} Wrapped</span><span>Cigarette Wrapped</span></div>
-      </div>
-      <button class="ig-btn" id="igBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>Share to Instagram</button>
-      <div class="actions">
-        <button class="ghost" id="shareBtn">Save image</button>
-        <button class="ghost" id="replayBtn">Replay</button>
-        <button class="ghost" id="editBtn">Edit</button>
-      </div>
-      <div class="ig-sheet" id="igSheet" hidden>
-        <b>Your card is saved 📸</b>
-        <ol>
-          <li>Open Instagram and tap <b>+</b></li>
-          <li>Choose <b>Story</b> (or Post)</li>
-          <li>Pick <b>cigarette-wrapped-${YEAR}.png</b> from your photos</li>
-        </ol>
-        <p class="small">On a computer? Send the image to your phone first, or open this site on your phone to share straight to Instagram.</p>
-        <button class="ghost" id="igClose">Got it</button>
-      </div>
-      <div class="help small">Ready for ${YEAR + 1}? Free, confidential help: <a href="https://smokefree.gov" target="_blank" rel="noopener">smokefree.gov</a>, or call 1-800-QUIT-NOW in the US. Elsewhere, look up your national quitline.</div>` });
-
-    return slides;
+    return out;
   }
 
-  // ---------- generative card art ----------
-  function seeded(seed) {
-    let t = seed >>> 0;
-    return () => { t += 0x6d2b79f5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
-  }
-  function hash(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-
-  function paintArt(ctx, w, h, inp, s) {
-    const rnd = seeded(hash(JSON.stringify(inp)));
-    const colors = MOMENTS[inp.moment].aura;
-    ctx.fillStyle = "#0d0d0d"; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 6; i++) {
-      const g = ctx.createRadialGradient(rnd() * w, rnd() * h, 0, rnd() * w, rnd() * h, w * (0.3 + rnd() * 0.4));
-      g.addColorStop(0, colors[i % 3] + "cc"); g.addColorStop(1, "#0d0d0d00");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    }
-    // smoke ribbons
-    const lines = Math.min(40, 8 + Math.round(inp.perDay));
-    ctx.lineCap = "round";
-    for (let i = 0; i < lines; i++) {
-      ctx.beginPath();
-      let x = w * 0.12 + rnd() * w * 0.76, y = h + 10;
-      ctx.moveTo(x, y);
-      const amp = 10 + rnd() * 40, freq = 0.01 + rnd() * 0.03, ph = rnd() * 6;
-      for (; y > -10; y -= 6) ctx.lineTo(x + Math.sin(y * freq + ph) * amp * (1 - y / h), y);
-      ctx.strokeStyle = `rgba(246,241,231,${0.08 + rnd() * 0.18})`;
-      ctx.lineWidth = 1 + rnd() * 3;
-      ctx.stroke();
-    }
-    // the cigarette
-    const cy = h * 0.78, cx = w * 0.18, len = w * 0.64, th = Math.max(10, h * 0.06);
-    ctx.fillStyle = "#d98a3a"; ctx.fillRect(cx, cy, len * 0.25, th);
-    ctx.fillStyle = "#f6f1e7"; ctx.fillRect(cx + len * 0.25, cy, len * 0.75, th);
-    ctx.fillStyle = "#555"; ctx.fillRect(cx + len, cy, th * 0.8, th);
-    const ember = ctx.createRadialGradient(cx + len + th, cy + th / 2, 0, cx + len + th, cy + th / 2, th * 2.5);
-    ember.addColorStop(0, "#ffd27a"); ember.addColorStop(0.4, "#ff5b1fcc"); ember.addColorStop(1, "#ff5b1f00");
-    ctx.fillStyle = ember; ctx.beginPath(); ctx.arc(cx + len + th, cy + th / 2, th * 2.5, 0, Math.PI * 2); ctx.fill();
-  }
-
-  function drawArt(canvas, inp, s) {
-    if (!canvas) return;
-    paintArt(canvas.getContext("2d"), canvas.width, canvas.height, inp, s);
-  }
-
-  // full 1080x1920 share image
-  function renderShareImage(inp, s) {
-    const W = 1080, H = 1920, c = document.createElement("canvas");
-    c.width = W; c.height = H;
+  // ---------- share image (1080 × 1920, Instagram Story size) ----------
+  async function renderShareImage(inp, s) {
+    try {
+      await Promise.all([
+        document.fonts.load('850 100px "Archivo"'), document.fonts.load('500 30px "Plex Mono"'),
+        document.fonts.load(`500 30px "Plex Mono"`, CURRENCIES[inp.currency]),
+        document.fonts.load('850 100px "Archivo"', CURRENCIES[inp.currency]),
+      ]);
+    } catch (_) {}
+    const W = 1080, H = 1920, M = 84;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
-    const F = (wt, sz) => `${wt} ${sz}px "Helvetica Neue", Inter, Arial, sans-serif`;
-    x.fillStyle = "#0d0d0d"; x.fillRect(0, 0, W, H);
-    // card
-    const pad = 70, cardY = 150, cardH = H - 300;
-    x.fillStyle = "#ff5b1f"; roundRect(x, pad, cardY, W - pad * 2, cardH, 44); x.fill();
-    // art
-    const art = document.createElement("canvas"); art.width = W - pad * 4; art.height = 560;
-    paintArt(art.getContext("2d"), art.width, art.height, inp, s);
-    x.save(); roundRect(x, pad * 2, cardY + pad, art.width, art.height, 28); x.clip(); x.drawImage(art, pad * 2, cardY + pad); x.restore();
+    const INK = "#141210", PAPER = "#f1ece2", EMBER = "#ff4f1f";
+    const disp = (size, wt = 850) => { x.font = `extra-condensed ${wt} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; if ("fontStretch" in x) x.fontStretch = "extra-condensed"; };
+    const mono = (size) => { x.font = `500 ${size}px "Plex Mono", Menlo, monospace`; if ("fontStretch" in x) x.fontStretch = "normal"; };
+    const cur = inp.currency;
 
-    const cur = inp.currency, m = MOMENTS[inp.moment];
-    const cells = [
-      ["Cigarettes", fmt(s.total)], ["Spent", money(s.spent, cur, true)],
-      ["Hours smoking", fmt(s.minutesSmoking / 60)], ["Life lost", fmt(s.lifeMin / 1440, 1) + " days"],
-      ["Top brand", inp.brand || "Whatever was cheapest"], ["Personality", m.persona],
+    x.fillStyle = EMBER; x.fillRect(0, 0, W, H);
+    x.fillStyle = INK;
+
+    // masthead
+    mono(26); x.textBaseline = "alphabetic";
+    x.fillText("CIGARETTE WRAPPED", M, 120);
+    x.textAlign = "right"; x.fillText(`${YEAR}`, W - M, 120); x.textAlign = "left";
+    x.fillRect(M, 142, W - M * 2, 3);
+
+    // hero
+    disp(340); x.fillText(fmt(s.total), M - 12, 470);
+    disp(96, 800); x.fillText("CIGARETTES", M, 616);
+    disp(96, 800); x.fillText(`IN ${YEAR}`, M, 704);
+
+    // receipt
+    const rx = M, ry = 790, rw = W - M * 2, rh = 900;
+    x.fillStyle = PAPER; x.fillRect(rx, ry, rw, rh);
+    x.fillStyle = INK;
+    const ix = rx + 44, iw = rw - 88;
+    mono(26);
+    x.fillText((inp.name ? inp.name.toUpperCase() + " · " : "") + `1 JAN–${TODAY.toUpperCase()}`, ix, ry + 70);
+    x.fillRect(ix, ry + 96, iw, 3);
+
+    const rows = [
+      ["Packs", fmt(s.packs)],
+      ["Hours smoking", fmt(s.hours)],
+      ["Tar", fmt(s.tarG) + " g"],
+      ["Life lost, est.", fmt(s.lifeDays, 1) + " days"],
+      ["Brand", inp.brand || "No usual brand"],
+      ["Type", MOMENTS[inp.moments[0]].persona],
+      ["Quit attempts", String(inp.quits)],
     ];
-    const gx = pad * 2, gy = cardY + pad + art.height + 90, colW = (W - pad * 4) / 2;
-    x.fillStyle = "#0d0d0d";
-    cells.forEach(([l, v], i) => {
-      const cx = gx + (i % 2) * colW, cy = gy + Math.floor(i / 2) * 200;
-      x.globalAlpha = 0.65; x.font = F(800, 30); x.fillText(l.toUpperCase(), cx, cy);
-      x.globalAlpha = 1;
-      const big = i < 4;
-      x.font = F(900, big ? 72 : 46);
-      wrapText(x, v, cx, cy + (big ? 78 : 60), colW - 30, big ? 76 : 52, 2);
-    });
-    x.font = F(900, 36);
-    x.fillText(`${inp.name ? inp.name.toUpperCase() + "'S " : "MY "}${YEAR} WRAPPED`, gx, cardY + cardH - pad);
-    x.fillStyle = "#f6f1e7"; x.font = F(900, 34);
-    x.fillText("CIGARETTE WRAPPED", pad, 100);
-    x.fillStyle = "#f6f1e7"; x.globalAlpha = 0.7; x.font = F(700, 30);
-    x.fillText(`Thinking about ${YEAR + 1}? smokefree.gov · 1-800-QUIT-NOW`, pad, H - 70);
-    return c;
-  }
-  function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
-  function wrapText(x, text, X, Y, maxW, lh, maxLines) {
-    const words = String(text).split(" "); let line = "", n = 0;
-    for (let i = 0; i < words.length; i++) {
-      const test = line ? line + " " + words[i] : words[i];
-      if (x.measureText(test).width > maxW && line) {
-        x.fillText(line, X, Y); Y += lh; line = words[i];
-        if (++n >= maxLines - 1) { line = words.slice(i).join(" "); break; }
-      } else line = test;
+    let y = ry + 160;
+    mono(30);
+    for (const [k, v] of rows) {
+      const K = k.toUpperCase(); let V = v.toUpperCase();
+      while (x.measureText(V).width > iw * 0.58 && V.length > 4) V = V.slice(0, -2) + "…";
+      x.fillText(K, ix, y);
+      x.textAlign = "right"; x.fillText(V, ix + iw, y); x.textAlign = "left";
+      const a = ix + x.measureText(K).width + 14, b = ix + iw - x.measureText(V).width - 14;
+      x.save(); x.globalAlpha = 0.45; for (let d = a; d < b; d += 12) x.fillRect(d, y - 6, 4, 3); x.restore();
+      y += 66;
     }
-    x.fillText(line, X, Y);
+    // dashed separator
+    for (let d = ix; d < ix + iw; d += 18) x.fillRect(d, y - 10, 10, 3);
+    y += 140;
+    mono(30); x.fillText("TOTAL SPENT", ix, y);
+    disp(150); x.textAlign = "right"; x.fillText(money(s.spent, cur), ix + iw, y); x.textAlign = "left";
+
+    mono(22); x.globalAlpha = 0.6;
+    x.fillText("ESTIMATES, NOT A DIAGNOSIS.", ix, ry + rh - 44);
+    x.globalAlpha = 1;
+
+    // footer
+    mono(24);
+    x.fillText(`READY TO STOP IN ${YEAR + 1}? SMOKEFREE.GOV`, M, H - 92);
+    return c;
   }
 
   async function makeFile(inp, s) {
-    const canvas = renderShareImage(inp, s);
+    const canvas = await renderShareImage(inp, s);
     const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
     return new File([blob], `cigarette-wrapped-${YEAR}.png`, { type: "image/png" });
   }
@@ -407,17 +384,11 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  const canShareFile = (file) => !!(navigator.canShare && navigator.canShare({ files: [file] }));
-
-  // Save image: plain download
-  async function save(inp, s) { download(await makeFile(inp, s)); }
-
-  // Share to Instagram: the web can't post to Instagram directly, so on phones we
-  // open the system share sheet with the image (Instagram Stories/Feed/Direct show up
-  // there). Anywhere else, save the image and show how to post it.
+  // The web can't post to Instagram directly. On phones the system share sheet lists
+  // Instagram (Stories, Feed, Direct); elsewhere save the image and explain the steps.
   async function shareInstagram(inp, s) {
     const file = await makeFile(inp, s);
-    if (canShareFile(file)) {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
       catch (e) { if (e.name === "AbortError") return; }
     }
@@ -428,12 +399,12 @@
   // ---------- count-up ----------
   function runCounts(el) {
     el.querySelectorAll("[data-count]").forEach((n) => {
-      const to = +n.dataset.count, dec = +n.dataset.dec, pre = n.dataset.prefix, suf = n.dataset.suffix;
-      const start = performance.now(), dur = 1400, delay = 300;
+      const to = +n.dataset.count, dec = +n.dataset.dec, pre = n.dataset.pre, suf = n.dataset.suf;
+      const t0 = performance.now() + 250, dur = 1200;
+      n.textContent = pre + fmt(0, dec) + suf;
       const tick = (t) => {
-        const p = Math.min(1, Math.max(0, (t - start - delay) / dur));
-        const e = 1 - Math.pow(1 - p, 4);
-        n.textContent = pre + fmt(to * e, dec) + suf;
+        const p = Math.min(1, Math.max(0, (t - t0) / dur));
+        n.textContent = pre + fmt(to * (1 - Math.pow(1 - p, 4)), dec) + suf;
         if (p < 1 && el.classList.contains("active")) requestAnimationFrame(tick);
         else n.textContent = pre + fmt(to, dec) + suf;
       };
@@ -442,26 +413,24 @@
   }
 
   // ---------- story player ----------
-  const story = $("#story"), slidesEl = $("#slides"), progressEl = $("#progress"), setup = $("#setup");
+  const story = $("#story"), slidesEl = $("#slides"), progressEl = $("#progress"), setup = $("#setup"), counter = $("#counter");
   let slides = [], idx = 0, elapsed = 0, last = 0, paused = false, raf = 0, holdTimer = 0, held = false;
-  let current = null;
 
   function start(inp) {
     const s = compute(inp);
-    current = { inp, s };
     slides = buildSlides(inp, s);
-    slidesEl.innerHTML = slides.map((sl, i) =>
-      `<article class="slide ${sl.cls || ""}" style="${sl.style}" data-i="${i}" aria-hidden="true">${sl.html}</article>`).join("");
+    slidesEl.innerHTML = slides.map((sl) =>
+      `<article class="slide th-${sl.theme}${sl.final ? " final" : ""}" aria-hidden="true">${sl.html()}</article>`).join("");
     progressEl.innerHTML = slides.map(() => `<div class="seg"><i></i></div>`).join("");
     setup.hidden = true; story.hidden = false;
     document.body.style.overflow = "hidden";
-    $("#shareBtn").onclick = (e) => { e.stopPropagation(); save(inp, s); };
-    $("#igBtn").onclick = (e) => { e.stopPropagation(); shareInstagram(inp, s); };
-    $("#igClose").onclick = (e) => { e.stopPropagation(); $("#igSheet").hidden = true; };
-    $("#replayBtn").onclick = (e) => { e.stopPropagation(); go(0); };
-    $("#editBtn").onclick = (e) => { e.stopPropagation(); close(); };
+    $("#igBtn").onclick = () => shareInstagram(inp, s);
+    $("#saveBtn").onclick = async () => download(await makeFile(inp, s));
+    $("#replayBtn").onclick = () => go(0);
+    $("#editBtn").onclick = close;
+    $("#igClose").onclick = () => ($("#igSheet").hidden = true);
     setPaused(false);
-    go(0);
+    idx = 0; go(0);
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
   }
 
@@ -471,41 +440,48 @@
     idx = Math.max(0, Math.min(slides.length - 1, i));
     elapsed = 0;
     const el = els[idx];
-    // restart CSS animations
-    void el.offsetWidth;
+    void el.offsetWidth; // restart CSS animations
     el.classList.add("active"); el.setAttribute("aria-hidden", "false");
-    story.classList.toggle("interactive", !!slides[idx].interactive);
-    const fg = /--fg:([^;]+)/.exec(slides[idx].style);
-    story.style.setProperty("--topfg", fg ? fg[1] : "#fff");
+    story.classList.toggle("at-end", !!slides[idx].final);
+    story.style.setProperty("--chrome", getComputedStyle(el).color);
+    counter.textContent = `${pad2(idx + 1)}/${pad2(slides.length)}`;
     slides[idx].onEnter?.(el);
     runCounts(el);
-    [...progressEl.children].forEach((seg, j) => { seg.classList.toggle("done", j < idx); seg.firstChild.style.width = j < idx ? "100%" : "0"; });
+    [...progressEl.children].forEach((seg, j) => (seg.firstChild.style.width = j < idx ? "100%" : "0"));
   }
 
   function loop(t) {
     const dt = t - last; last = t;
     const sl = slides[idx];
-    if (!paused && sl && sl.dur) {
-      elapsed += dt;
-      const p = Math.min(1, elapsed / sl.dur);
-      progressEl.children[idx].firstChild.style.width = p * 100 + "%";
-      if (p >= 1) go(idx + 1);
-    } else if (sl && !sl.dur) {
-      progressEl.children[idx].firstChild.style.width = "100%";
+    if (sl) {
+      const bar = progressEl.children[idx].firstChild;
+      if (!sl.dur) bar.style.width = "100%";
+      else if (!paused) {
+        elapsed += dt;
+        const p = Math.min(1, elapsed / sl.dur);
+        bar.style.width = p * 100 + "%";
+        if (p >= 1) go(idx + 1);
+      }
     }
     raf = requestAnimationFrame(loop);
   }
 
-  function setPaused(p) { paused = p; const b = $("#pauseBtn"); b.textContent = p ? "▶" : "❚❚"; b.setAttribute("aria-label", p ? "Play" : "Pause"); }
+  function setPaused(p) {
+    paused = p;
+    const b = $("#pauseBtn");
+    b.setAttribute("aria-label", p ? "Play" : "Pause");
+    b.innerHTML = p
+      ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8z" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12M12 2v12" stroke="currentColor" stroke-width="2.4"/></svg>';
+  }
   function close() { cancelAnimationFrame(raf); story.hidden = true; setup.hidden = false; document.body.style.overflow = ""; }
 
-  // tap / hold
   function bindTap(btn, dir) {
     btn.addEventListener("pointerdown", () => { held = false; holdTimer = setTimeout(() => { held = true; setPaused(true); }, 220); });
-    const up = () => { clearTimeout(holdTimer); if (held) { held = false; setPaused(false); } };
+    const up = () => { clearTimeout(holdTimer); if (held) setPaused(false); };
     btn.addEventListener("pointerup", up);
     btn.addEventListener("pointerleave", up);
-    btn.addEventListener("click", () => { if (held) return; go(idx + dir); });
+    btn.addEventListener("click", () => { if (held) { held = false; return; } go(idx + dir); });
   }
   bindTap($("#tapLeft"), -1);
   bindTap($("#tapRight"), 1);
@@ -522,29 +498,54 @@
 
   // ---------- form ----------
   const form = $("#form");
-  $("#brandList").innerHTML = (window.PH_BRANDS || []).flatMap((g) => g.brands.flatMap((b) =>
-    [b.name, ...b.variants.map((v) => `${b.name} ${v}`)].map((n) => `<option value="${esc(n)}">${esc(g.maker.split(" (")[0])}</option>`))).join("");
-  // picking a Philippine brand on a fresh form switches currency to PHP
-  form.elements.brand.addEventListener("change", () => {
-    if (window.findPhBrand?.(form.elements.brand.value) && !localStorage.getItem(STORE_KEY)) form.elements.currency.value = "PHP";
-  });
+  const chipsEl = $("#chips");
+  const errEl = $("#formError");
+  let picked = ["coffee"];
+
   $("#yearLabel").textContent = YEAR;
+  $("#editionLabel").textContent = `Edition ${YEAR}`;
+  $("#brandList").innerHTML = (window.PH_BRANDS || []).flatMap((g) => g.brands.flatMap((b) =>
+    [b.name, ...b.variants.map((v) => `${b.name} ${v}`)].map((n) => `<option value="${esc(n)}"></option>`))).join("");
+
+  function renderChips() {
+    chipsEl.innerHTML = MOMENT_KEYS.map((k) => {
+      const r = picked.indexOf(k);
+      const on = r > -1;
+      return `<button type="button" class="chip" data-k="${k}" aria-pressed="${on}" ${!on && picked.length >= 3 ? "disabled" : ""}>
+        <span class="rank">${on ? r + 1 : "+"}</span>${MOMENTS[k].label}</button>`;
+    }).join("");
+  }
+  chipsEl.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const k = b.dataset.k, r = picked.indexOf(k);
+    if (r > -1) picked.splice(r, 1); else if (picked.length < 3) picked.push(k);
+    renderChips();
+  });
+
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (saved) for (const [k, v] of Object.entries(saved)) if (form.elements[k]) form.elements[k].value = v;
+    if (saved) {
+      for (const [k, v] of Object.entries(saved)) if (form.elements[k] && k !== "moments") form.elements[k].value = v;
+      if (Array.isArray(saved.moments)) picked = saved.moments.filter((m) => MOMENTS[m]).slice(0, 3);
+    }
   } catch (_) {}
+  renderChips();
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = form.elements;
+    const perDay = Math.round(+f.perDay.value), years = Math.round(+f.years.value), price = +f.price.value;
+    const problem =
+      !(perDay >= 1 && perDay <= 100) ? "Cigarettes a day should be between 1 and 100." :
+      !(years >= 1 && years <= 80) ? "Years smoking should be between 1 and 80." :
+      !(price > 0) ? "Enter the price of a pack." :
+      !picked.length ? "Pick at least one time you smoke most." : "";
+    errEl.hidden = !problem; errEl.textContent = problem;
+    if (problem) return;
     const inp = {
-      name: f.name.value.trim(),
-      perDay: Math.max(1, Math.round(+f.perDay.value || 1)),
-      years: Math.max(1, Math.round(+f.years.value || 1)),
-      price: Math.max(0.01, +f.price.value || 0.01),
-      currency: CURRENCIES[f.currency.value] ? f.currency.value : "USD",
-      brand: f.brand.value.trim(),
-      moment: MOMENTS[f.moment.value] ? f.moment.value : "coffee",
+      name: f.name.value.trim(), perDay, years, price,
+      currency: CURRENCIES[f.currency.value] ? f.currency.value : "PHP",
+      brand: f.brand.value.trim(), moments: picked.slice(),
       quits: Math.max(0, Math.round(+f.quits.value || 0)),
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(inp)); } catch (_) {}

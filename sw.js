@@ -1,10 +1,13 @@
 /* Offline support: precache the app shell, serve it cache-first, refresh in the background.
    Bump VERSION whenever you deploy changes to these files. */
-const VERSION = "cw-v1";
+const VERSION = "cw-v2";
 const SHELL = [
   "/", "/index.html", "/style.css", "/app.js", "/brands.js", "/manifest.webmanifest",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png",
   "/icons/apple-touch-icon.png", "/icons/favicon-32.png",
+  "/fonts/archivo-latin-wdth-normal.woff2", "/fonts/archivo-latin-ext-wdth-normal.woff2",
+  "/fonts/ibm-plex-mono-latin-400-normal.woff2", "/fonts/ibm-plex-mono-latin-ext-400-normal.woff2",
+  "/fonts/ibm-plex-mono-latin-500-normal.woff2", "/fonts/ibm-plex-mono-latin-ext-500-normal.woff2",
 ];
 
 self.addEventListener("install", (e) => {

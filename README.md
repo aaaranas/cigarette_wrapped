@@ -4,24 +4,30 @@ A year-in-review story for smokers, in the style of the year-end "Wrapped" recap
 
 It's a static site with no build step and no dependencies, and it installs as a PWA. To run it locally, serve the folder with `python3 -m http.server` and open http://localhost:8000. Opening `index.html` directly from disk won't work, because asset paths are absolute and service workers need HTTP. Nothing leaves your device: answers are kept only in `localStorage`.
 
-## The story (14 slides)
+## The story (13 slides)
 
-1. Intro
-2. Total cigarettes so far this year, plus a rack of cigarettes (one per pack)
-3. Minutes spent smoking
-4. Top brand, plus a playful "top X% of smokers" estimate
-5. Top 5 smoke breaks
-6. Daily rhythm chart and peak hours
-7. Smoker personality, with an animated colour aura
-8. Money spent, and what it could have bought instead
-9. Tar inhaled
-10. Life lost
-11. Lifetime totals
-12. Quit attempts
-13. Bonus track: next year smoke-free (money kept, recovery timeline)
-14. Summary card with **Share to Instagram**, **Save image** (1080×1920 PNG, Story size), **Replay** and **Edit**, plus links to quit help
+1. Cover
+2. Cigarettes so far this year, with a grid where one square is one pack
+3. Hours spent smoking, on a grid where one square is one day of the year
+4. Top brand, with packs, cigarettes and cost per day
+5. When you smoke: your top 3 in your own order, plus a chart of your busiest hours
+6. Your type, based on your #1 moment: one observation and one practical tip
+7. Money spent per day, week, month and full year
+8. Tar
+9. Life lost, on the day grid
+10. All-time totals
+11. Quit attempts
+12. Next year smoke-free: money kept and the WHO recovery timeline
+13. Receipt-style summary with **Share to Instagram**, **Save image** (1080×1920 PNG, Story size), **Replay** and **Edit answers**
 
 Controls: tap right or left to move forward or back, hold to pause, use ← → / Space / Esc, or the pause button.
+
+## Design
+
+- **Type:** Archivo, a variable-width font. It's condensed for the big figures and headlines and normal width for body text. IBM Plex Mono is used for labels, data and source notes. Both are self-hosted in `fonts/` under the SIL Open Font License, so they work offline.
+- **Colour:** flat fields only: ink, paper, ember, tobacco, cobalt and ash. There are no gradients, glows or blurred shapes.
+- **Graphics:** made from the data itself (pack and day grids, the hour chart, data rows) rather than decoration.
+- **Copy:** plain and specific. Every estimate says what it's based on, right on the slide.
 
 ## Assumptions and sources
 
@@ -31,7 +37,7 @@ Controls: tap right or left to move forward or back, hold to pause, use ← → 
 | Time to smoke one cigarette | ~6 min | Common estimate (5–7 min) |
 | Tar per cigarette | ~10 mg | Typical labelled ISO yield; real intake varies |
 | Recovery timeline | — | WHO, "Health benefits of smoking cessation" |
-| "Top X%", top-5 shares 2–5, daily rhythm shape | — | Playful estimates derived from your answers, and labelled as such in the app |
+| Busiest-hours chart | — | Estimated from the moments you pick, and labelled as such in the app |
 
 "This year" counts from January 1 to today.
 
