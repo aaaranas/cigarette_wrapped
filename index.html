@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cigarette Wrapped</title>
+<meta name="description" content="Your year in cigarettes, wrapped up in a story.">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ SETUP SCREEN ============ -->
+<main id="setup" class="setup">
+  <div class="setup-inner">
+    <div class="logo">
+      <span class="logo-mark" aria-hidden="true"><span class="ash"></span></span>
+      <span>Cigarette<br><b>Wrapped</b></span>
+    </div>
+    <h1 class="setup-title">Your <span id="yearLabel">2026</span>,<br>in smoke.</h1>
+    <p class="setup-sub">Answer a few questions. We'll wrap up your year in cigarettes. Everything stays on your device.</p>
+
+    <form id="form" autocomplete="off">
+      <label class="field">
+        <span>What should we call you?</span>
+        <input name="name" type="text" maxlength="24" placeholder="Your name (optional)">
+      </label>
+
+      <div class="row">
+        <label class="field">
+          <span>Cigarettes a day</span>
+          <input name="perDay" type="number" min="1" max="100" step="1" value="12" required>
+        </label>
+        <label class="field">
+          <span>Years smoking</span>
+          <input name="years" type="number" min="1" max="80" step="1" value="8" required>
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="field">
+          <span>Price per pack</span>
+          <input name="price" type="number" min="0.5" max="100" step="0.01" value="9.50" required>
+        </label>
+        <label class="field">
+          <span>Currency</span>
+          <select name="currency">
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+            <option value="GBP">£ GBP</option>
+            <option value="CAD">$ CAD</option>
+            <option value="AUD">$ AUD</option>
+            <option value="PHP">₱ PHP</option>
+            <option value="INR">₹ INR</option>
+            <option value="JPY">¥ JPY</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Your go-to brand</span>
+        <input name="brand" type="text" maxlength="28" placeholder="e.g. whatever's at the corner store" value="">
+      </label>
+
+      <label class="field">
+        <span>When do you smoke the most?</span>
+        <select name="moment">
+          <option value="coffee">With the morning coffee</option>
+          <option value="meals">After meals</option>
+          <option value="work">Work breaks</option>
+          <option value="drinks">With drinks</option>
+          <option value="stress">When stressed</option>
+          <option value="night">Late at night</option>
+          <option value="driving">While driving</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Times you tried to quit this year</span>
+        <input name="quits" type="number" min="0" max="99" step="1" value="1">
+      </label>
+
+      <button class="cta" type="submit">Unwrap my year</button>
+      <p class="fine">Numbers are estimates built from your answers and published research. For fun and for honesty, not for diagnosis.</p>
+    </form>
+  </div>
+</main>
+
+<!-- ============ STORY ============ -->
+<section id="story" class="story" hidden aria-live="polite">
+  <div class="progress" id="progress"></div>
+  <div class="story-top">
+    <div class="mini-logo"><span class="logo-mark sm" aria-hidden="true"><span class="ash"></span></span> Wrapped</div>
+    <div class="story-actions">
+      <button id="pauseBtn" class="icon-btn" aria-label="Pause">❚❚</button>
+      <button id="closeBtn" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <div class="slides" id="slides"></div>
+  <button class="tap tap-left" id="tapLeft" aria-label="Previous"></button>
+  <button class="tap tap-right" id="tapRight" aria-label="Next"></button>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
