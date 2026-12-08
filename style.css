@@ -129,6 +129,7 @@ legend { padding: 0; }
 }
 .add-stretch svg { width: 12px; height: 12px; }
 .add-stretch:hover { border-style: solid; }
+.stretch input[type=date] { min-height: 38px; color-scheme: dark; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .chip {

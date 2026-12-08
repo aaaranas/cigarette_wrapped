@@ -9,8 +9,9 @@ It's a static site with no build step and no dependencies, and it installs as a 
 - **Now:** cigarettes a day, price per pack, currency, usual brand, and when you smoke most (up to 3, in order)
 - **When you started:** month and year
 - **Smoking history (optional):** a stretch for each time your brand, amount or price was different. Each one has from and to dates, a brand, cigarettes a day, and the price back then (leave it blank to use today's).
+- **Specific days (optional):** a date and what you smoked that day, with an optional count and price. It replaces that day's usual cigarettes: for example, a pack of something else on a trip. Leave the count or price blank to keep your usual for that period.
 
-Totals are added up month by month from the month you started to today. A month covered by a stretch uses that stretch. If two stretches overlap, the later one in the list wins. Any month you didn't cover uses your answers for now. The current year is worked out the same way, so a brand switch partway through the year is counted correctly.
+Totals are added up month by month from the month you started to today. A month covered by a stretch uses that stretch. If two stretches overlap, the later one in the list wins. Any month you didn't cover uses your answers for now. Then each specific day swaps out that day's usual cigarettes for what you entered. The current year is worked out the same way, so a brand switch partway through the year is counted correctly.
 
 ## The story (14 slides)
 
@@ -80,6 +81,6 @@ PWA files:
 | `icons/` | 192 and 512 icons, a maskable 512 icon for Android, the iOS touch icon and the favicon |
 | `vercel.json` | Stops `sw.js` and the manifest from being cached, so updates reach users; serves the manifest with the right content type |
 
-**After each deploy that changes files, bump `VERSION` in `sw.js`** (for example `cw-v2`). That lets installed copies drop their old cache.
+**After each deploy that changes files, bump `VERSION` in `sw.js` and the `?v=` number on the CSS and JS links in `index.html`.** The service worker always tries the network first and uses the cache only offline. The page reloads itself once when a new worker takes over, so a page and its scripts never come from different versions.
 
 To install the app: on Android Chrome, use the menu, then **Install app**. On iOS Safari, use Share, then **Add to Home Screen**.

@@ -77,21 +77,45 @@
       map.set(id, b);
     };
 
+    // what a normal day looked like in month k: the last matching stretch wins, else "now"
+    const baseFor = (k) => {
+      let st = null;
+      for (const h of inp.history) if (k >= h.fromKey && k <= h.toKey) st = h;
+      return {
+        st,
+        perDay: st ? st.perDay : inp.perDay,
+        price: st && st.price > 0 ? st.price : inp.price,
+        brand: st ? st.brand || "Unnamed brand" : nowBrand,
+      };
+    };
+    const book = (k, brand, cigs, price, days = 0) => {
+      const spent = (cigs / CIGS_PER_PACK) * price;
+      all.cigs += cigs; all.spent += spent; all.days += days;
+      tally(brandsAll, brand, cigs, k);
+      if (Math.floor(k / 12) === YEAR) { yr.cigs += cigs; yr.spent += spent; yr.days += days; tally(brandsYr, brand, cigs, k); }
+    };
+
     for (let k = startKey; k <= nowKey; k++) {
       const y = Math.floor(k / 12), m = k % 12;
       const days = k === nowKey ? now.getDate() : new Date(y, m + 1, 0).getDate();
-      // last matching stretch wins, so later entries can override earlier ones
-      let st = null;
-      for (const h of inp.history) if (k >= h.fromKey && k <= h.toKey) st = h;
-      if (st) { usedHistory = true; if (y === YEAR) yrFromHistory = true; } else filledFromNow = true;
-      const perDay = st ? st.perDay : inp.perDay;
-      const price = st && st.price > 0 ? st.price : inp.price;
-      const brand = st ? st.brand || "Unnamed brand" : nowBrand;
-      const cigs = perDay * days, spent = (cigs / CIGS_PER_PACK) * price;
-      all.cigs += cigs; all.spent += spent; all.days += days;
-      tally(brandsAll, brand, cigs, k);
-      if (y === YEAR) { yr.cigs += cigs; yr.spent += spent; yr.days += days; tally(brandsYr, brand, cigs, k); }
+      const b = baseFor(k);
+      if (b.st) { usedHistory = true; if (y === YEAR) yrFromHistory = true; } else filledFromNow = true;
+      book(k, b.brand, b.perDay * days, b.price, days);
     }
+
+    // specific days: each date replaces that day's usual cigarettes with what you entered
+    const byDate = new Map();
+    for (const d of inp.days || []) (byDate.get(d.date) || byDate.set(d.date, []).get(d.date)).push(d);
+    for (const [date, entries] of byDate) {
+      const [y, m] = date.split("-").map(Number);
+      const k = mkey(y, m - 1);
+      if (k < startKey || k > nowKey) continue;
+      const b = baseFor(k);
+      book(k, b.brand, -b.perDay, b.price);
+      for (const d of entries) book(k, d.brand || b.brand, d.count > 0 ? d.count : b.perDay, d.price > 0 ? d.price : b.price);
+      usedHistory = true; if (y === YEAR) yrFromHistory = true;
+    }
+    for (const map of [brandsAll, brandsYr]) for (const [id, v] of map) if (v.cigs <= 0) map.delete(id);
 
     const rank = (map) => [...map.values()].sort((a, b) => b.cigs - a.cigs);
     const total = yr.cigs, days = Math.max(1, yr.days);
@@ -116,7 +140,7 @@
       lifetimeSpent: all.spent,
       lifetimeLifeDays: (all.cigs * MIN_LIFE_LOST_PER_CIG) / 1440,
       brandsAll: rank(brandsAll),
-      usedHistory, filledFromNow, yrFromHistory,
+      usedHistory, filledFromNow, yrFromHistory, dayCount: byDate.size,
     };
   }
 
@@ -285,11 +309,11 @@
       <ol class="ranked brands gap-l">${ranked.map((b, j) => `
         <li class="r" style="--d:${0.3 + j * 0.12}">
           <span class="n">${pad2(j + 1)}</span><span class="t">${esc(b.name)}</span>
-          <span class="meta"><span>${span(b)}</span><span>${fmt(b.cigs)} cigs · ${fmt((b.cigs / s.lifetimeCigs) * 100)}%</span></span>
+          <span class="meta"><span>${span(b)}</span><span>${fmt(b.cigs)} cigs · ${b.cigs / s.lifetimeCigs < 0.01 ? "<1" : fmt((b.cigs / s.lifetimeCigs) * 100)}%</span></span>
           <span class="share"><i data-w="${(b.cigs / topCigs) * 100}" style="--i:${j}"></i></span>
         </li>`).join("")}
       </ol>
-      <p class="note">${s.brandsAll.length > 5 ? `Top 5 of ${s.brandsAll.length}. ` : ""}${s.usedHistory ? "Built from the stretches you entered." : "Add earlier stretches in your answers to see how your brands changed."}</p>` });
+      <p class="note">${s.brandsAll.length > 5 ? `Top 5 of ${s.brandsAll.length}. ` : ""}${s.usedHistory ? `Built from your history${s.dayCount ? `, including ${s.dayCount} specific day${s.dayCount > 1 ? "s" : ""}` : ""}.` : "Add earlier stretches in your answers to see how your brands changed."}</p>` });
 
     // 11 quit attempts
     const q = inp.quits;
@@ -629,8 +653,46 @@
   });
   form.elements.currency.addEventListener("change", () => {
     const sym = form.elements.currency.value;
-    stretchesEl.querySelectorAll('[data-f="price"]').forEach((el) => (el.previousElementSibling.textContent = `Price per pack, ${sym}`));
+    document.querySelectorAll('.stretch [data-f="price"]').forEach((el) => (el.previousElementSibling.textContent = `Price per pack, ${sym}`));
   });
+  // ----- specific days
+  const daysEl = $("#days");
+  const isoToday = `${YEAR}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const startIso = () => `${Math.round(+form.elements.startYear.value) || 1940}-${pad2(+form.elements.startMonth.value + 1)}-01`;
+  function dayHTML(d = {}) {
+    const sym = form.elements.currency.value;
+    return `<div class="stretch day">
+      <div class="stretch-top"><span class="mono">Day</span><button type="button" class="stretch-remove">Remove</button></div>
+      <div class="stretch-grid">
+        <label class="wide"><span class="sl">Date</span>
+          <input data-f="date" type="date" min="${startIso()}" max="${isoToday}" value="${esc(d.date ?? "")}"></label>
+        <label class="wide"><span class="sl">What you smoked</span>
+          <input data-f="brand" type="text" maxlength="32" list="brandList" placeholder="e.g. Camel Yellow" value="${esc(d.brand ?? "")}"></label>
+        <label><span class="sl">How many</span>
+          <input data-f="count" type="number" inputmode="numeric" min="1" max="200" placeholder="usual" value="${d.count ?? ""}"></label>
+        <label><span class="sl">Price per pack, ${sym}</span>
+          <input data-f="price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="usual" value="${d.price ?? ""}"></label>
+      </div>
+    </div>`;
+  }
+  function renumberDays() { daysEl.querySelectorAll(".stretch-top .mono").forEach((el, i) => (el.textContent = `Day ${pad2(i + 1)}`)); }
+  function addDay(d) { daysEl.insertAdjacentHTML("beforeend", dayHTML(d)); renumberDays(); }
+  $("#addDay").addEventListener("click", () => { addDay(); daysEl.lastElementChild.querySelector('[data-f="date"]').focus(); });
+  daysEl.addEventListener("click", (e) => {
+    if (!e.target.closest(".stretch-remove")) return;
+    e.target.closest(".stretch").remove(); renumberDays();
+  });
+  // keep the date pickers within when you started and today
+  const syncDateBounds = () => daysEl.querySelectorAll('[data-f="date"]').forEach((el) => (el.min = startIso()));
+  form.elements.startYear.addEventListener("change", syncDateBounds);
+  form.elements.startMonth.addEventListener("change", syncDateBounds);
+  function readDays() {
+    return [...daysEl.children].map((el) => {
+      const v = (f) => el.querySelector(`[data-f="${f}"]`).value.trim();
+      return { date: v("date"), brand: v("brand"), count: v("count") === "" ? null : Math.round(+v("count")), price: v("price") === "" ? null : +v("price") };
+    });
+  }
+
   function readStretches() {
     return [...stretchesEl.children].map((el) => {
       const v = (f) => el.querySelector(`[data-f="${f}"]`).value.trim();
@@ -647,12 +709,13 @@
       for (const [k, v] of Object.entries(saved)) if (form.elements[k] && !["moments", "history"].includes(k)) form.elements[k].value = v;
       if (Array.isArray(saved.moments)) picked = saved.moments.filter((m) => MOMENTS[m]).slice(0, 3);
       if (Array.isArray(saved.historyRaw)) saved.historyRaw.forEach(addStretch);
+      if (Array.isArray(saved.daysRaw)) saved.daysRaw.forEach(addDay);
     }
   } catch (_) {}
   renderChips();
 
   // ----- submit
-  function validate(f, raw) {
+  function validate(f, raw, days) {
     const perDay = Math.round(+f.perDay.value), price = +f.price.value;
     const startY = Math.round(+f.startYear.value), startM = +f.startMonth.value;
     const startK = mkey(startY, startM), nowK = mkey(YEAR, now.getMonth());
@@ -669,6 +732,15 @@
       if (!(h.perDay >= 1 && h.perDay <= 100)) return `${n}: cigarettes a day should be between 1 and 100.`;
       if (h.price !== null && !(h.price >= 0)) return `${n}: check the price.`;
     }
+    for (const [i, d] of days.entries()) {
+      const n = `Day ${i + 1}`;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return `${n}: pick a date.`;
+      if (d.date > isoToday) return `${n} is in the future.`;
+      const [y, m] = d.date.split("-").map(Number);
+      if (mkey(y, m - 1) < startK) return `${n} is before you started smoking.`;
+      if (d.count !== null && !(d.count >= 1 && d.count <= 200)) return `${n}: how many should be between 1 and 200.`;
+      if (d.price !== null && !(d.price >= 0)) return `${n}: check the price.`;
+    }
     if (!picked.length) return "Pick at least one time you smoke most.";
     return "";
   }
@@ -677,7 +749,8 @@
     e.preventDefault();
     const f = form.elements;
     const raw = readStretches();
-    const problem = validate(f, raw);
+    const days = readDays();
+    const problem = validate(f, raw, days);
     errEl.hidden = !problem; errEl.textContent = problem;
     if (problem) { errEl.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const inp = {
@@ -688,8 +761,9 @@
       brand: f.brand.value.trim(), moments: picked.slice(),
       quits: Math.max(0, Math.round(+f.quits.value || 0)),
       history: raw.map((h) => ({ ...h, fromKey: mkey(h.fromY, h.fromM), toKey: mkey(h.toY, h.toM) })),
+      days,
     };
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...inp, history: undefined, historyRaw: raw })); } catch (_) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...inp, history: undefined, days: undefined, historyRaw: raw, daysRaw: days })); } catch (_) {}
     start(inp);
   });
 })();
