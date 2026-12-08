@@ -59,6 +59,22 @@
   // Walks every month from when you started to today. Months covered by a stretch in
   // your history use that stretch's brand, amount and price; the rest use "now".
   const mkey = (y, m) => y * 12 + m;
+  // dates as YYYY-MM-DD strings; arithmetic in UTC so DST never skips a day
+  const isoToTime = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  const timeToIso = (t) => new Date(t).toISOString().slice(0, 10);
+  // typed dates: MM/DD/YYYY (or YYYY-MM-DD). Returns YYYY-MM-DD or null.
+  function parseTypedDate(str) {
+    const v = String(str || "").trim();
+    let y, m, d, r;
+    if ((r = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v))) [, y, m, d] = r.map(Number);
+    else if ((r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v))) [, m, d, y] = r.map(Number);
+    else return null;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return timeToIso(dt.getTime());
+  }
+  const isoToTyped = (iso) => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return `${m}/${d}/${y}`; };
+  const isoToNice = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
   const keyLabel = (k) => `${MONTHS[k % 12]} ${Math.floor(k / 12)}`;
   const brandKey = (b) => (b || "").trim().toLowerCase();
 
@@ -105,7 +121,13 @@
 
     // specific days: each date replaces that day's usual cigarettes with what you entered
     const byDate = new Map();
-    for (const d of inp.days || []) (byDate.get(d.date) || byDate.set(d.date, []).get(d.date)).push(d);
+    for (const d of inp.days || []) {
+      const t0 = isoToTime(d.from), t1 = isoToTime(d.to || d.from);
+      for (let t = t0; t <= t1; t += 864e5) {
+        const date = timeToIso(t);
+        (byDate.get(date) || byDate.set(date, []).get(date)).push(d);
+      }
+    }
     for (const [date, entries] of byDate) {
       const [y, m] = date.split("-").map(Number);
       const k = mkey(y, m - 1);
@@ -151,6 +173,14 @@
     const tot = sum.reduce((a, b) => a + b, 0) || 1;
     return sum.map((v) => (v / tot) * perDay);
   }
+
+  // years a brand was smoked, e.g. "2016–2019" or "2020–now"
+  function brandSpan(b) {
+    const a = Math.floor(b.from / 12), z = b.to === mkey(YEAR, now.getMonth()) ? "now" : Math.floor(b.to / 12);
+    return a === z ? `${a}` : `${a}–${z}`;
+  }
+  const brandPct = (b, total) => (b.cigs / total < 0.01 ? "<1" : fmt((b.cigs / total) * 100)) + "%";
+  const IG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>';
 
   // ---------- markup helpers ----------
   const count = (n, d = 0, pre = "", suf = "") =>
@@ -299,7 +329,7 @@
     const ranked = s.brandsAll.slice(0, 5);
     const topCigs = ranked[0] ? ranked[0].cigs : 1;
     const nowK = mkey(YEAR, now.getMonth());
-    const span = (b) => { const a = Math.floor(b.from / 12), z = b.to === nowK ? "now" : Math.floor(b.to / 12); return a === z ? `${a}` : `${a}–${z}`; };
+
     add({ theme: "ink", dur: 8000,
       onEnter: (el) => el.querySelectorAll(".share i").forEach((b) => (b.style.width = b.dataset.w + "%")),
       onLeave: (el) => el.querySelectorAll(".share i").forEach((b) => (b.style.width = "0")),
@@ -309,10 +339,11 @@
       <ol class="ranked brands gap-l">${ranked.map((b, j) => `
         <li class="r" style="--d:${0.3 + j * 0.12}">
           <span class="n">${pad2(j + 1)}</span><span class="t">${esc(b.name)}</span>
-          <span class="meta"><span>${span(b)}</span><span>${fmt(b.cigs)} cigs · ${b.cigs / s.lifetimeCigs < 0.01 ? "<1" : fmt((b.cigs / s.lifetimeCigs) * 100)}%</span></span>
+          <span class="meta"><span>${brandSpan(b)}</span><span>${fmt(b.cigs)} cigs · ${brandPct(b, s.lifetimeCigs)}</span></span>
           <span class="share"><i data-w="${(b.cigs / topCigs) * 100}" style="--i:${j}"></i></span>
         </li>`).join("")}
       </ol>
+      <button class="btn-inline r" style="--d:.9" id="top5Btn">${IG_ICON}Share my top ${ranked.length}</button>
       <p class="note">${s.brandsAll.length > 5 ? `Top 5 of ${s.brandsAll.length}. ` : ""}${s.usedHistory ? `Built from your history${s.dayCount ? `, including ${s.dayCount} specific day${s.dayCount > 1 ? "s" : ""}` : ""}.` : "Add earlier stretches in your answers to see how your brands changed."}</p>` });
 
     // 11 quit attempts
@@ -362,26 +393,17 @@
       </div>
       <div class="final-actions r" style="--d:.3">
         <button class="btn-primary" id="igBtn">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>
+          ${IG_ICON}
           Share to Instagram
         </button>
         <div class="links">
           <button id="saveBtn">Save image</button>
+          <button id="top5LinkBtn">Top ${Math.min(5, s.brandsAll.length)}</button>
           <button id="replayBtn">Replay</button>
           <button id="editBtn">Edit answers</button>
         </div>
       </div>
-      <p class="help-line push">Ready to stop? Free help at <a href="https://smokefree.gov" target="_blank" rel="noopener">smokefree.gov</a> or 1-800-QUIT-NOW in the US, or your national quitline.</p>
-      <div class="sheet" id="igSheet" hidden>
-        <div class="head">Image saved.</div>
-        <ol>
-          <li>Open Instagram and tap +</li>
-          <li>Choose Story or Post</li>
-          <li>Pick cigarette-wrapped-${YEAR}.png from your photos</li>
-        </ol>
-        <p>On a computer, send the image to your phone first, or open this site on your phone to share directly.</p>
-        <button class="btn-primary" id="igClose">Done</button>
-      </div>` });
+      <p class="help-line push">Ready to stop? Free help at <a href="https://smokefree.gov" target="_blank" rel="noopener">smokefree.gov</a> or 1-800-QUIT-NOW in the US, or your national quitline.</p>` });
 
     return out;
   }
@@ -463,10 +485,65 @@
     return c;
   }
 
-  async function makeFile(inp, s) {
-    const canvas = await renderShareImage(inp, s);
+  // ---------- top 5 share image ----------
+  async function renderTop5Image(inp, s) {
+    try { await Promise.all([document.fonts.load('850 100px "Archivo"'), document.fonts.load('500 30px "Plex Mono"')]); } catch (_) {}
+    const W = 1080, H = 1920, M = 84;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    const INK = "#141210", PAPER = "#f1ece2", EMBER = "#ff4f1f";
+    const disp = (size, wt = 850) => { x.font = `extra-condensed ${wt} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; if ("fontStretch" in x) x.fontStretch = "extra-condensed"; };
+    const mono = (size) => { x.font = `500 ${size}px "Plex Mono", Menlo, monospace`; if ("fontStretch" in x) x.fontStretch = "normal"; };
+    const top = s.brandsAll.slice(0, 5);
+
+    x.fillStyle = INK; x.fillRect(0, 0, W, H);
+    x.fillStyle = PAPER;
+    mono(26);
+    x.fillText("CIGARETTE WRAPPED", M, 120);
+    x.textAlign = "right"; x.fillText(`SINCE ${s.sinceLabel.toUpperCase()}`, W - M, 120); x.textAlign = "left";
+    x.fillRect(M, 142, W - M * 2, 3);
+
+    disp(184); x.fillText(`MY TOP ${top.length}`, M - 6, 340);
+    x.fillStyle = EMBER; x.fillText("CIGARETTES", M - 6, 510);
+
+    // rows: fit names on one or two lines
+    let y = 600;
+    const rowH = top.length > 3 ? 216 : 290;
+    top.forEach((b, i) => {
+      x.fillStyle = i === 0 ? EMBER : PAPER;
+      mono(28); x.fillText(pad2(i + 1), M, y + 62);
+      const nx = M + 110, nw = W - M - nx;
+      let size = 96; disp(size, 800);
+      const name = b.name.toUpperCase();
+      while (x.measureText(name).width > nw && size > 56) { size -= 4; disp(size, 800); }
+      if (x.measureText(name).width > nw) { // still too long: truncate
+        let t = name; while (x.measureText(t + "…").width > nw && t.length > 3) t = t.slice(0, -1);
+        x.fillText(t + "…", nx, y + 80);
+      } else x.fillText(name, nx, y + 80);
+      x.fillStyle = PAPER; mono(26); x.globalAlpha = 0.8;
+      x.fillText(brandSpan(b).toUpperCase(), nx, y + 130);
+      x.textAlign = "right"; x.fillText(`${fmt(b.cigs)} CIGS · ${brandPct(b, s.lifetimeCigs)}`, W - M, y + 130); x.textAlign = "left";
+      x.globalAlpha = 1;
+      // share bar
+      x.fillStyle = "#f1ece22e"; x.fillRect(nx, y + 152, nw, 10);
+      x.fillStyle = i === 0 ? EMBER : PAPER; x.fillRect(nx, y + 152, Math.max(4, nw * (b.cigs / top[0].cigs)), 10);
+      x.fillStyle = "#f1ece240"; x.fillRect(M, y + rowH - 34, W - M * 2, 2);
+      y += rowH;
+    });
+
+    x.fillStyle = PAPER; mono(24); x.globalAlpha = 0.75;
+    x.fillText(`${fmt(s.lifetimeCigs)} CIGARETTES · ${s.brandsAll.length} BRAND${s.brandsAll.length > 1 ? "S" : ""} · ESTIMATES`, M, H - 140);
+    x.globalAlpha = 1;
+    x.fillText(`READY TO STOP IN ${YEAR + 1}? SMOKEFREE.GOV`, M, H - 92);
+    return c;
+  }
+
+  // kind: "receipt" (summary) or "top5"
+  async function makeFile(inp, s, kind = "receipt") {
+    const canvas = kind === "top5" ? await renderTop5Image(inp, s) : await renderShareImage(inp, s);
     const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
-    return new File([blob], `cigarette-wrapped-${YEAR}.png`, { type: "image/png" });
+    const name = kind === "top5" ? `cigarette-wrapped-top5-${YEAR}.png` : `cigarette-wrapped-${YEAR}.png`;
+    return new File([blob], name, { type: "image/png" });
   }
   function download(file) {
     const a = document.createElement("a");
@@ -476,13 +553,15 @@
   }
   // The web can't post to Instagram directly. On phones the system share sheet lists
   // Instagram (Stories, Feed, Direct); elsewhere save the image and explain the steps.
-  async function shareInstagram(inp, s) {
-    const file = await makeFile(inp, s);
+  async function shareInstagram(inp, s, kind) {
+    setPaused(true);
+    const file = await makeFile(inp, s, kind);
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
       catch (e) { if (e.name === "AbortError") return; }
     }
     download(file);
+    $("#sheetFile").textContent = file.name;
     $("#igSheet").hidden = false;
   }
 
@@ -514,11 +593,13 @@
     progressEl.innerHTML = slides.map(() => `<div class="seg"><i></i></div>`).join("");
     setup.hidden = true; story.hidden = false;
     document.body.style.overflow = "hidden";
-    $("#igBtn").onclick = () => shareInstagram(inp, s);
+    $("#igBtn").onclick = () => shareInstagram(inp, s, "receipt");
     $("#saveBtn").onclick = async () => download(await makeFile(inp, s));
+    $("#top5Btn").onclick = () => shareInstagram(inp, s, "top5");
+    $("#top5LinkBtn").onclick = () => shareInstagram(inp, s, "top5");
     $("#replayBtn").onclick = () => go(0);
     $("#editBtn").onclick = close;
-    $("#igClose").onclick = () => ($("#igSheet").hidden = true);
+    $("#igSheet").hidden = true;
     setPaused(false);
     idx = 0; go(0);
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
@@ -577,6 +658,7 @@
   bindTap($("#tapRight"), 1);
   $("#pauseBtn").onclick = () => setPaused(!paused);
   $("#closeBtn").onclick = close;
+  $("#igClose").onclick = () => ($("#igSheet").hidden = true);
   document.addEventListener("keydown", (e) => {
     if (story.hidden) return;
     if (e.key === "ArrowRight") go(idx + 1);
@@ -658,38 +740,63 @@
   // ----- specific days
   const daysEl = $("#days");
   const isoToday = `${YEAR}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-  const startIso = () => `${Math.round(+form.elements.startYear.value) || 1940}-${pad2(+form.elements.startMonth.value + 1)}-01`;
   function dayHTML(d = {}) {
     const sym = form.elements.currency.value;
+    const dateField = (f, label, val, ph) => `
+        <label><span class="sl">${label}</span>
+          <input data-f="${f}" class="date-typed" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="${ph}" value="${esc(isoToTyped(val))}">
+          <span class="date-hint mono" aria-live="polite"></span></label>`;
     return `<div class="stretch day">
-      <div class="stretch-top"><span class="mono">Day</span><button type="button" class="stretch-remove">Remove</button></div>
+      <div class="stretch-top"><span class="mono">Days</span><button type="button" class="stretch-remove">Remove</button></div>
       <div class="stretch-grid">
-        <label class="wide"><span class="sl">Date</span>
-          <input data-f="date" type="date" min="${startIso()}" max="${isoToday}" value="${esc(d.date ?? "")}"></label>
+        ${dateField("from", "From", d.from ?? d.date, "MM/DD/YYYY")}
+        ${dateField("to", "To <em>optional</em>", d.to, "same day")}
         <label class="wide"><span class="sl">What you smoked</span>
           <input data-f="brand" type="text" maxlength="32" list="brandList" placeholder="e.g. Camel Yellow" value="${esc(d.brand ?? "")}"></label>
-        <label><span class="sl">How many</span>
+        <label><span class="sl">Per day</span>
           <input data-f="count" type="number" inputmode="numeric" min="1" max="200" placeholder="usual" value="${d.count ?? ""}"></label>
         <label><span class="sl">Price per pack, ${sym}</span>
           <input data-f="price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="usual" value="${d.price ?? ""}"></label>
       </div>
     </div>`;
   }
-  function renumberDays() { daysEl.querySelectorAll(".stretch-top .mono").forEach((el, i) => (el.textContent = `Day ${pad2(i + 1)}`)); }
-  function addDay(d) { daysEl.insertAdjacentHTML("beforeend", dayHTML(d)); renumberDays(); }
-  $("#addDay").addEventListener("click", () => { addDay(); daysEl.lastElementChild.querySelector('[data-f="date"]').focus(); });
+  // auto-insert slashes while typing digits, and show how the date was read
+  function updateHint(input) {
+    const hint = input.nextElementSibling, v = input.value.trim();
+    if (!v) { hint.textContent = ""; hint.classList.remove("bad"); return; }
+    const iso = parseTypedDate(v);
+    hint.textContent = iso ? isoToNice(iso) : v.length >= 8 ? "Use MM/DD/YYYY" : "";
+    hint.classList.toggle("bad", !iso && v.length >= 8);
+  }
+  function onDateInput(e) {
+    const el = e.target;
+    if (!el.classList.contains("date-typed")) return;
+    if (!/^delete/.test(e.inputType || "") && !el.value.includes("-")) {
+      const digits = el.value.replace(/\D/g, "").slice(0, 8);
+      let out = digits.slice(0, 2);
+      if (digits.length > 2) out += "/" + digits.slice(2, 4);
+      if (digits.length > 4) out += "/" + digits.slice(4);
+      if (digits.length === 2 || digits.length === 4) out += "/";
+      el.value = out;
+    }
+    updateHint(el);
+  }
+  function renumberDays() { daysEl.querySelectorAll(".stretch-top .mono").forEach((el, i) => (el.textContent = `Days ${pad2(i + 1)}`)); }
+  function addDay(d) {
+    daysEl.insertAdjacentHTML("beforeend", dayHTML(d)); renumberDays();
+    daysEl.lastElementChild.querySelectorAll(".date-typed").forEach(updateHint);
+  }
+  daysEl.addEventListener("input", onDateInput);
+  $("#addDay").addEventListener("click", () => { addDay(); daysEl.lastElementChild.querySelector('[data-f="from"]').focus(); });
   daysEl.addEventListener("click", (e) => {
     if (!e.target.closest(".stretch-remove")) return;
     e.target.closest(".stretch").remove(); renumberDays();
   });
-  // keep the date pickers within when you started and today
-  const syncDateBounds = () => daysEl.querySelectorAll('[data-f="date"]').forEach((el) => (el.min = startIso()));
-  form.elements.startYear.addEventListener("change", syncDateBounds);
-  form.elements.startMonth.addEventListener("change", syncDateBounds);
   function readDays() {
     return [...daysEl.children].map((el) => {
       const v = (f) => el.querySelector(`[data-f="${f}"]`).value.trim();
-      return { date: v("date"), brand: v("brand"), count: v("count") === "" ? null : Math.round(+v("count")), price: v("price") === "" ? null : +v("price") };
+      return { fromText: v("from"), toText: v("to"), from: parseTypedDate(v("from")), to: v("to") ? parseTypedDate(v("to")) : null,
+        brand: v("brand"), count: v("count") === "" ? null : Math.round(+v("count")), price: v("price") === "" ? null : +v("price") };
     });
   }
 
@@ -733,11 +840,14 @@
       if (h.price !== null && !(h.price >= 0)) return `${n}: check the price.`;
     }
     for (const [i, d] of days.entries()) {
-      const n = `Day ${i + 1}`;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return `${n}: pick a date.`;
-      if (d.date > isoToday) return `${n} is in the future.`;
-      const [y, m] = d.date.split("-").map(Number);
-      if (mkey(y, m - 1) < startK) return `${n} is before you started smoking.`;
+      const n = `Days ${i + 1}`;
+      if (!d.fromText) return `${n}: type the first date, as MM/DD/YYYY.`;
+      if (!d.from) return `${n}: "${d.fromText}" isn't a date. Use MM/DD/YYYY.`;
+      if (d.toText && !d.to) return `${n}: "${d.toText}" isn't a date. Use MM/DD/YYYY.`;
+      if (d.to && d.to < d.from) return `${n}: "To" is before "From".`;
+      if ((d.to || d.from) > isoToday) return `${n} goes past today.`;
+      const [y, m] = d.from.split("-").map(Number);
+      if (mkey(y, m - 1) < startK) return `${n} starts before you started smoking.`;
       if (d.count !== null && !(d.count >= 1 && d.count <= 200)) return `${n}: how many should be between 1 and 200.`;
       if (d.price !== null && !(d.price >= 0)) return `${n}: check the price.`;
     }
@@ -761,9 +871,9 @@
       brand: f.brand.value.trim(), moments: picked.slice(),
       quits: Math.max(0, Math.round(+f.quits.value || 0)),
       history: raw.map((h) => ({ ...h, fromKey: mkey(h.fromY, h.fromM), toKey: mkey(h.toY, h.toM) })),
-      days,
+      days: days.map(({ from, to, brand, count, price }) => ({ from, to, brand, count, price })),
     };
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...inp, history: undefined, days: undefined, historyRaw: raw, daysRaw: days })); } catch (_) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...inp, history: undefined, days: undefined, historyRaw: raw, daysRaw: days.map(({ from, to, brand, count, price }) => ({ from, to, brand, count, price })) })); } catch (_) {}
     start(inp);
   });
 })();

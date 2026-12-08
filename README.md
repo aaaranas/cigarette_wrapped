@@ -9,7 +9,7 @@ It's a static site with no build step and no dependencies, and it installs as a 
 - **Now:** cigarettes a day, price per pack, currency, usual brand, and when you smoke most (up to 3, in order)
 - **When you started:** month and year
 - **Smoking history (optional):** a stretch for each time your brand, amount or price was different. Each one has from and to dates, a brand, cigarettes a day, and the price back then (leave it blank to use today's).
-- **Specific days (optional):** a date and what you smoked that day, with an optional count and price. It replaces that day's usual cigarettes: for example, a pack of something else on a trip. Leave the count or price blank to keep your usual for that period.
+- **Certain days (optional):** dates you type as MM/DD/YYYY. Slashes are added as you type, and the date is spelled out underneath so you can check it. Leave "To" empty for a single day. Add what you smoked, plus an optional count per day and price. These days replace your usual cigarettes; leave the count or price blank to keep your usual for that period.
 
 Totals are added up month by month from the month you started to today. A month covered by a stretch uses that stretch. If two stretches overlap, the later one in the list wins. Any month you didn't cover uses your answers for now. Then each specific day swaps out that day's usual cigarettes for what you entered. The current year is worked out the same way, so a brand switch partway through the year is counted correctly.
 
@@ -25,10 +25,10 @@ Totals are added up month by month from the month you started to today. A month 
 8. Tar
 9. Life lost, on the day grid
 10. All-time totals since you started, from your history
-11. Brands, all time: every brand you've smoked, ranked, with years and share
+11. Brands, all time: every brand you've smoked, ranked, with years and share, plus a **Share my top 5** button
 12. Quit attempts
 13. Next year smoke-free: money kept and the WHO recovery timeline
-14. Receipt-style summary with **Share to Instagram**, **Save image** (1080×1920 PNG, Story size), **Replay** and **Edit answers**
+14. Receipt-style summary with **Share to Instagram**, **Save image** (1080×1920 PNG, Story size), **Top 5** (shares the top 5 card), **Replay** and **Edit answers**
 
 Controls: tap right or left to move forward or back, hold to pause, use ← → / Space / Esc, or the pause button.
 
@@ -62,7 +62,7 @@ Brands and makers come from [Wikipedia: PMFTC](https://en.wikipedia.org/wiki/PMF
 
 ## Sharing to Instagram
 
-The web can't post to Instagram directly; Instagram has no web API for it. So **Share to Instagram** works like this:
+There are two shareable 1080×1920 images: the receipt summary, and a **Top 5 cigarettes** card ranking your most-smoked brands of all time. The web can't post to Instagram directly; Instagram has no web API for it. So sharing works like this:
 
 - **On phones (iOS Safari, Android Chrome):** it opens the system share sheet with the 1080×1920 card attached. Choose Instagram, then Stories, Feed or Direct.
 - **On desktop, or browsers that can't share files:** it saves the PNG and shows the steps for posting it from your phone.

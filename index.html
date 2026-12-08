@@ -18,7 +18,7 @@
 <meta property="og:image" content="/icons/icon-512.png">
 <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=4">
+<link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
 
@@ -104,12 +104,12 @@
     <div class="q">
       <span class="q-n mono">06</span>
       <div class="q-body">
-        <span class="q-label">Something different on a specific day? <em>optional</em></span>
-        <p class="q-help">A pack of something else on a trip, a night out, a gift. Pick the date and what you smoked. It replaces that day's usual cigarettes; leave "how many" or the price blank to keep your usual.</p>
+        <span class="q-label">Something different on certain days? <em>optional</em></span>
+        <p class="q-help">A trip, a holiday, a week you ran out of your usual. Type the dates (MM/DD/YYYY) and what you smoked. Leave "To" empty for a single day. These days replace your usual cigarettes; leave "Per day" or the price blank to keep your usual.</p>
         <div id="days"></div>
         <button type="button" class="add-stretch" id="addDay">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2"/></svg>
-          Add a day
+          Add days
         </button>
       </div>
     </div>
@@ -154,13 +154,23 @@
       </div>
     </div>
     <div class="slides" id="slides" aria-live="polite"></div>
+    <div class="sheet" id="igSheet" hidden>
+      <div class="head">Image saved.</div>
+      <ol>
+        <li>Open Instagram and tap +</li>
+        <li>Choose Story or Post</li>
+        <li><span>Pick <b id="sheetFile">the image</b> from your photos</span></li>
+      </ol>
+      <p>On a computer, send the image to your phone first, or open this site on your phone to share directly.</p>
+      <button class="btn-primary" id="igClose">Done</button>
+    </div>
     <button class="tap tap-left" id="tapLeft" aria-label="Previous slide"></button>
     <button class="tap tap-right" id="tapRight" aria-label="Next slide"></button>
   </div>
 </section>
 
-<script src="/brands.js?v=4"></script>
-<script src="/app.js?v=4"></script>
+<script src="/brands.js?v=5"></script>
+<script src="/app.js?v=5"></script>
 <script>
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     // when an updated worker takes over, reload once so page and scripts match
